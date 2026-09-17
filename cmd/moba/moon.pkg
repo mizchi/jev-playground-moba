@@ -3,6 +3,7 @@ import {
   "mizchi/jev-playground/moba" @game,
   "mizchi/jev-playground/report",
   "moonbitlang/async",
+  "moonbitlang/async/fs",
   "moonbitlang/async/stdio",
   "moonbitlang/core/argparse",
   "moonbitlang/core/env",
