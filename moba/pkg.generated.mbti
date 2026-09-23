@@ -1,10 +1,14 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "mizchi/jev-playground/moba"
+package "mizchi/jev-playground-moba/moba"
 
 // Values
 pub const A_BASE : Int = 0
 
 pub const B_BASE : Int = 4
+
+pub const DMG_MAGIC : Int = 1
+
+pub const DMG_PHYSICAL : Int = 0
 
 pub const N_NODES : Int = 11
 
@@ -20,6 +24,10 @@ pub fn camp_gold(Int) -> Int
 
 pub fn hops(Int, Int) -> Int
 
+pub fn kind_of(String) -> Kind
+
+pub let kinds : Map[String, Kind]
+
 pub let node_lane : Array[String]
 
 pub fn node_name(Int) -> String
@@ -28,7 +36,11 @@ pub let node_names : Array[String]
 
 pub fn scripted_action(Game, Champ) -> Action
 
+pub fn smart_action(Game, Champ) -> Action
+
 pub fn step_toward(Int, Int) -> Int
+
+pub let tournament_comps : Array[Comp]
 
 // Errors
 
@@ -48,6 +60,12 @@ pub struct Champ {
   name : String
   team : Int
   role : String
+  kind : String
+  dmg_type : Int
+  attack : Int
+  armor : Int
+  mr : Int
+  frontline : Bool
   mut hp : Int
   max_hp : Int
   mut node : Int
@@ -57,6 +75,15 @@ pub struct Champ {
   mut deaths : Int
 }
 pub fn Champ::alive(Self) -> Bool
+pub fn Champ::damage_to(Self, Int, Int) -> Int
+
+pub(all) struct Comp {
+  name : String
+  picks : Array[String]
+  note : String
+}
+pub fn Comp::has_frontline(Self) -> Bool
+pub fn Comp::mixed_damage(Self) -> Bool
 
 pub struct Game {
   champs : Array[Champ]
@@ -67,16 +94,39 @@ pub struct Game {
 }
 pub fn Game::base_exposed(Self, Int) -> Bool
 pub fn Game::champs_at(Self, Int, Int) -> Array[Champ]
+pub fn Game::describe_action(Self, Champ, Action) -> String
+pub fn Game::guarded_target(Self, Champ, Int) -> Champ
 pub fn Game::lane_objective(Self, Int, String) -> Int
+pub fn Game::legal_action_map(Self, Champ) -> Map[String, Action]
 pub fn Game::legal_actions(Self, Champ) -> Array[Action]
 pub fn Game::new() -> Self
 pub fn Game::observation(Self, Int, Memory) -> Json
+pub fn Game::over_reason(Self) -> String
+pub fn Game::place_all(Self, Int) -> Unit
 pub fn Game::render(Self) -> String
+pub fn Game::replay_frame(Self) -> Json
+pub fn Game::replay_meta(Self, String, String, Array[String], Array[String], Int) -> Json
+pub fn Game::replay_result(Self, Int) -> Json
+pub fn Game::smart_objective(Self, Int) -> Int
 pub fn Game::step(Self, Map[Int, Action]) -> Unit
 pub fn Game::structure_at(Self, Int) -> Structure?
 pub fn Game::structure_hp(Self, Int) -> Int
+pub fn Game::turn_message(Self, Int, Memory) -> Json
 pub fn Game::visible_enemies(Self, Int) -> Array[Champ]
 pub fn Game::vision(Self, Int) -> Array[Bool]
+pub fn Game::with_comps(Array[String], Array[String]) -> Self
+pub fn Game::with_handicap(Array[String], Array[String], Int, Int) -> Self
+
+pub(all) struct Kind {
+  key : String
+  dmg_type : Int
+  attack : Int
+  max_hp : Int
+  armor : Int
+  mr : Int
+  frontline : Bool
+}
+pub fn Kind::dmg_type_name(Self) -> String
 
 pub struct Memory {
   last_seen_node : Array[Int]

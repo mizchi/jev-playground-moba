@@ -134,7 +134,7 @@ t15: B_top killed by the tower at a_base; A_top killed by the tower at b_base
   プロセスが分かれているので、サイドごとに戦略を差し替えるのが自然にできる。
 - **player 間の通信を足す**: いまは referee 経由でしか繋がっていない。チーム内 player を
   さらに分割(1 プロセス 1 チャンピオン)して、共有 state 無しでどこまで協調できるか。
-- ~~`lib` の Jev クライアントに [TS 側と同じリトライ](07-escalation.md)を入れて fallback tick を消す。~~
+- ~~`lib` の Jev クライアントに [TS 側と同じリトライ](https://github.com/mizchi/jev-playground/blob/main/docs/07-escalation.md)を入れて fallback tick を消す。~~
   → **[§8](#8-追記--同時処理に直して-20-ゲームで測り直す) で実施(入れないと膠着した)。**
 
 ## 8. 追記 — 同時処理に直して 20 ゲームで測り直す
@@ -175,5 +175,5 @@ game 5  A 154-150   game 10 B 178-186  game 15 A 166-141  game 20 A 178-162
   20 ゲームで両者 ~167 万 / 162 万 入力トークン(**1 サイド ~$0.07**)。
 - **リトライが要った。** リトライ無しだと 20 ゲーム分の負荷でレート制限に当たり、両 player が全 hold して
   **350-350 の膠着**になった([§7](#7-次に試すこと) の宿題)。`lib` にバックオフ付きリトライ(429/5xx/ネットワーク)を
-  入れて解決。これは Jev の性質ではなく**クライアント側の運用**の問題で、[07](07-escalation.md) や TS 側で
+  入れて解決。これは Jev の性質ではなく**クライアント側の運用**の問題で、[07](https://github.com/mizchi/jev-playground/blob/main/docs/07-escalation.md) や TS 側で
   既に入れていたものを MoonBit 側にも入れた形。

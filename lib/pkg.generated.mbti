@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "mizchi/jev-playground/lib"
+package "mizchi/jev-playground-moba/lib"
 
 import {
   "moonbitlang/core/debug",

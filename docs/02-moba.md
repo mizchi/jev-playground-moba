@@ -17,7 +17,7 @@ moon run --target native cmd/moba -- --a jev --b scripted --games 1 --max-ticks 
 
 LoL では**視界がチームで共有される**。つまり 1 tick あたり、チームごとに
 **観測は 1 つしかないのに、判断が必要なキャラは 3 体**いる。
-これは [speculative fan-out](00-api-notes.md#speculative-fan-out) がそのまま当てはまる形で、
+これは [speculative fan-out](https://github.com/mizchi/jev-playground/blob/main/docs/00-api-notes.md#speculative-fan-out) がそのまま当てはまる形で、
 何も無理をしていない:
 
 - state(盤面・視界・記憶)を **1 回だけ**送る
@@ -85,7 +85,7 @@ tick 4  A_top: attack_structure (0.79) A_jungle: attack_champ_4 (0.38) A_bot: at
 
 建物を割るのは明確な前進なので自信が高く、**殴り合いは本当に紙一重**なので低い。
 これは誤りではなく正しい報告で、
-[01 の教訓](01-shell-risk.md#3-順序のある結論は-score-で聞く)どおり
+[01 の教訓](https://github.com/mizchi/jev-playground/blob/main/docs/01-shell-risk.md#3-順序のある結論は-score-で聞く)どおり
 confidence を素直に使える形になっている
 (例えば「戦闘判断が conf < 0.35 のときは撤退側に倒す」という方針をコード側で書ける)。
 

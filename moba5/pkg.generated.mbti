@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "mizchi/jev-playground/moba5"
+package "mizchi/jev-playground-moba/moba5"
 
 // Values
 pub const ASSIST_GOLD : Int = 60
@@ -92,6 +92,8 @@ pub const LANE_TRICKLE : Int = 3
 
 pub const LEVEL_XP : Int = 55
 
+pub const LOW_HP_PCT : Int = 35
+
 pub const MAX_LEVEL : Int = 6
 
 pub const MINION_DAMAGE : Int = 4
@@ -146,6 +148,10 @@ pub const TEAM_B : Int = 2
 
 pub const TOWER_DAMAGE : Int = 26
 
+pub const TOWER_GOLD : Int = 120
+
+pub const TOWER_XP : Int = 20
+
 pub const WARD_CHARGES : Int = 2
 
 pub const WARD_CONTROL : Int = 1
@@ -160,6 +166,26 @@ pub let action_kinds : Array[String]
 
 pub let adjacency : Array[Array[Int]]
 
+pub let audit_checkpoints : Array[Int]
+
+pub fn audit_full_build(String) -> Array[String]
+
+pub fn audit_games(Array[(Array[String], Array[String])], String, Int) -> Audit
+
+pub fn audit_mirror_fight(Array[String], Int, Bool, Int) -> FightResult
+
+pub fn audit_pair(String, String, Int, Bool) -> Game
+
+pub fn audit_siege(Array[String], Int, Bool) -> Int
+
+pub let audit_sources : Array[String]
+
+pub fn audit_tournament(String, Int) -> Audit
+
+pub fn audit_ttk(String, String, Int, Bool) -> Int
+
+pub fn audit_under_tower(String, Int, Bool) -> Int
+
 pub fn balanced_fight_cases(Int) -> Array[FightCase]
 
 pub fn base_of(Int) -> Int
@@ -173,6 +199,8 @@ pub fn bench_suite() -> Array[Scenario]
 pub fn blink_targets(Int) -> Array[Int]
 
 pub let brush_nodes : Array[Int]
+
+pub fn camp_order_key(Int, Int, Camp) -> Int
 
 pub fn camp_side(Int) -> Int
 
@@ -225,6 +253,8 @@ pub let kinds : Map[String, Kind]
 pub fn lane_index(String) -> Int
 
 pub let lanes : Array[String]
+
+pub fn neutral_bounty(String) -> (Int, Int)
 
 pub fn neutral_soon(Game) -> Array[Int]
 
@@ -330,6 +360,42 @@ pub(all) struct Ask {
 }
 pub fn Ask::discriminates(Self) -> Bool
 
+pub(all) struct Audit {
+  mut games : Int
+  mut champ_games : Int
+  gold : Array[Int]
+  xp : Array[Int]
+  mut control_spend : Int
+  mut unaccounted_gold : Int
+  mut unaccounted_xp : Int
+  mut kills : Int
+  mut tower_kills : Int
+  mut dead_ticks : Int
+  mut alive_ticks : Int
+  mut capped_ticks : Int
+  mut towers_by_champs : Int
+  mut towers_by_minions : Int
+  mut inner_breaks : Int
+  mut nexus_kills : Int
+  mut plates_taken : Int
+  mut drakes : Int
+  mut heralds : Int
+  mut barons : Int
+  mut souls : Int
+  first_tower : Array[Int]
+  first_drake : Array[Int]
+  level_at : Array[Array[Int]]
+  first_item : Array[Int]
+  completed_held : Array[Int]
+  stat_total : Array[Int]
+  stat_items : Array[Int]
+  at_level : Array[Int]
+  at_earned : Array[Int]
+  at_items : Array[Int]
+  at_completed : Array[Int]
+  at_samples : Array[Int]
+}
+
 pub struct Camp {
   node : Int
   side : Int
@@ -381,6 +447,7 @@ pub fn Champ::armor(Self) -> Int
 pub fn Champ::attack(Self) -> Int
 pub fn Champ::can_act(Self) -> Bool
 pub fn Champ::can_buy(Self, String) -> Bool
+pub fn Champ::can_place_control(Self, Int) -> Bool
 pub fn Champ::copy(Self) -> Self
 pub fn Champ::count_of(Self, String) -> Int
 pub fn Champ::effective_hp(Self) -> Int
@@ -507,10 +574,12 @@ pub fn Game::best_ward(Self, Int, Int) -> String
 pub fn Game::blind_brush(Self, Int) -> Array[Int]
 pub fn Game::buff_pct(Self, Int) -> Int
 pub fn Game::camp_at(Self, Int) -> Camp?
+pub fn Game::camp_back_in(Self, Int) -> Int
 pub fn Game::camps_up(Self, Int) -> Array[Camp]
 pub fn Game::can_contest(Self, Int, Int) -> Bool
 pub fn Game::cc_pick(Self, Int, Int) -> Champ?
 pub fn Game::champs_at(Self, Int, Int) -> Array[Champ]
+pub fn Game::control_ward_spot(Self, Champ, Int) -> (Int, Int)
 pub fn Game::copy(Self) -> Self
 pub fn Game::counter_item(Self, Champ) -> String
 pub fn Game::counter_jungle_worth(Self, Int, Int) -> Bool
@@ -528,6 +597,7 @@ pub fn Game::drakes_of(Self, Int, String) -> Int
 pub fn Game::drakes_slain(Self) -> Int
 pub fn Game::drakes_to_soul(Self, Int) -> Int
 pub fn Game::enemy_ward_near(Self, Int, Int) -> Bool
+pub fn Game::enemy_ward_seen_near(Self, Int, Int) -> Bool
 pub fn Game::fight_action(Self, Champ) -> Action
 pub fn Game::fight_actions(Self, Int) -> Map[Int, Action]
 pub fn Game::fight_actions_focus(Self, Int, Int, Int) -> Map[Int, Action]
@@ -553,15 +623,18 @@ pub fn Game::neutral_named(Self, String) -> Neutral?
 pub fn Game::new() -> Self
 pub fn Game::next_camp(Self, Int, Int) -> Int
 pub fn Game::nexus_exposed(Self, Int) -> Bool
+pub fn Game::nexus_window(Self, Int) -> Int
 pub fn Game::objective_target(Self, Int) -> Int
 pub fn Game::objective_value(Self, Int) -> Int
 pub fn Game::observation(Self, Int, Memory) -> Json
 pub fn Game::over_reason(Self) -> String
 pub fn Game::physical_share(Self, Int) -> Int
 pub fn Game::place_all(Self, Int) -> Unit
+pub fn Game::plates_on(Self, Int) -> Int
 pub fn Game::position_score(Self, Int) -> Int
 pub fn Game::power_ratio(Self, Int) -> Int
 pub fn Game::raw_attack(Self, Champ) -> Int
+pub fn Game::reaches_nexus_in_time(Self, Int, Int) -> Bool
 pub fn Game::regen_pct(Self, Int) -> Int
 pub fn Game::render(Self) -> String
 pub fn Game::replay_frame(Self) -> Json
@@ -581,6 +654,7 @@ pub fn Game::simulate_opening(Self, Int, Map[Int, Action], Int) -> Int
 pub fn Game::softest_at(Self, Int, Int) -> Champ?
 pub fn Game::soul_of(Self, Int) -> String
 pub fn Game::soul_point(Self) -> Bool
+pub fn Game::stealth_ward_spot(Self, Champ, Int) -> Int
 pub fn Game::step(Self, Map[Int, Action]) -> Unit
 pub fn Game::step_in_survives(Self, Int, Int, Int) -> Bool
 pub fn Game::structure_at(Self, Int) -> Structure?
@@ -596,6 +670,7 @@ pub fn Game::tower_damage_to(Self, Champ) -> Int
 pub fn Game::tower_shoots(Self, Structure, Champ) -> Bool
 pub fn Game::tower_value(Self, Int) -> Int
 pub fn Game::turn_message(Self, Int, Memory) -> Json
+pub fn Game::visible_clears(Self, Int, Int) -> Int
 pub fn Game::visible_enemies(Self, Int) -> Array[Champ]
 pub fn Game::visible_physical_share(Self, Int) -> Int
 pub fn Game::vision(Self, Int) -> Array[Bool]

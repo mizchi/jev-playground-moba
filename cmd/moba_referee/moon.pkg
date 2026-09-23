@@ -1,5 +1,5 @@
 import {
-  "mizchi/jev-playground/moba" @game,
+  "mizchi/jev-playground-moba/moba" @game,
   "moonbitlang/async",
   "moonbitlang/async/fs",
   "moonbitlang/async/socket",

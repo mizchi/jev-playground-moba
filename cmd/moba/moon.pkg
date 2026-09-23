@@ -1,7 +1,7 @@
 import {
-  "mizchi/jev-playground/lib",
-  "mizchi/jev-playground/moba" @game,
-  "mizchi/jev-playground/report",
+  "mizchi/jev-playground-moba/lib",
+  "mizchi/jev-playground-moba/moba" @game,
+  "mizchi/jev-playground-moba/report",
   "moonbitlang/async",
   "moonbitlang/async/fs",
   "moonbitlang/async/stdio",

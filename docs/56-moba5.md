@@ -75,7 +75,7 @@ moon test --target native -p moba5                         # 135 本(API 不要)
 **相手の問題**として書いていたが、**相手を強くしても解決しない**。
 
 5v5 にする理由はそこにある。**観測 1 個に対して判断が 5 個**になるのは
-[fan-out](00-api-notes.md#speculative-fan-out) の比率が上がるだけだが、
+[fan-out](https://github.com/mizchi/jev-playground/blob/main/docs/00-api-notes.md#speculative-fan-out) の比率が上がるだけだが、
 **機構を増やすと、シミュレータ自身が答えを持つ問いが増える。**
 「この集団戦は勝てるか」は、**ルールが決定的なら再生してみれば分かる。**
 
@@ -166,7 +166,7 @@ criteria がその場の合法手そのものなので、**不正手は表現で
 そして **`--repeat N` で同じ問いを N 回**聞く ——
 モデルは確率的なので 1 回では差と引き分けが区別できず、
 **自分で答えを変える問いの割合**が差の基準線になる
-([37 §6](37-hermes.md) [41](41-versus.md) と同じ規律)。
+([37 §6](https://github.com/mizchi/jev-playground/blob/main/docs/37-hermes.md) [41](https://github.com/mizchi/jev-playground/blob/main/docs/41-versus.md) と同じ規律)。
 
 ### `fight` クラスは作り直した —— 手で選ばずに掃いて
 
@@ -403,7 +403,7 @@ moon run --target native cmd/moba5 -- --coherence
 **モデルの 13 組のうち少なくとも 9 組は、ルールが認めない組**
 (緩い定義でも 10 組)。**符号検定** ——
 このリポジトリの他の実験と同じ、discordant pair の正確両側検定
-([43 §1a](43-finish.md) [53](53-fanout.md))—— では
+([43 §1a](https://github.com/mizchi/jev-playground/blob/main/docs/43-finish.md) [53](https://github.com/mizchi/jev-playground/blob/main/docs/53-fanout.md))—— では
 食い違いは **9〜10 対 0〜1 の一方向で、p = 0.004〜0.012**。
 範囲になるのは、記録された 1 回が `retreat` を**クラス合計でしか印字していない**から:
 **唯一の `walk_away` がどの局面だったか分からない**。
@@ -585,7 +585,7 @@ moon run --target native cmd/moba5 -- --coherence
 
 **だから `fight` の 0.63 は所見ではない。** 私の文言の関数で、
 **定型答えとの差 2 問は 16 問の標準誤差の内側**。
-[51](51-question.md) は「レバーは問いではなく事実だった」と結論したが、
+[51](https://github.com/mizchi/jev-playground/blob/main/docs/51-question.md) は「レバーは問いではなく事実だった」と結論したが、
 **ここではレバーが問いだった** —— そして
 **`const` 列が無ければ「床を上回った」と書いていた。**
 
@@ -795,7 +795,7 @@ moon run --target native cmd/moba5 -- --coherence
 
 ## 8. 環境を測ったら、環境にバグが 9 つ在った
 
-**このプログラムの教訓([README の 35 番](README.md))が効いた場所。**
+**このプログラムの教訓([README の 35 番](https://github.com/mizchi/jev-playground/blob/main/docs/README.md#この探索から見えている一般則))が効いた場所。**
 5v5 を「動いている」で済ませず、**不変条件をテストにした**ら 9 件出た
 (1〜5 が第 1 版、6〜7 が第 2 版、**8 が第 3 版**、**9 は [64](64-moba5-lol.md) の試しの途中**)。
 どれも観察では見えず、**全部テストか対称性の検査で出た**:
@@ -952,7 +952,7 @@ noul の正解が true/false 両方存在すること、
   **horizon を変えて同じ 6 問を測れば決まる**([TODO §1.10](../TODO.md))。
 - **同じリクエストに問いを足すと、他の答えが動いた。** 派生 fight シナリオに
   `retreat` を相乗りさせたら、**`fight` の自己一致が 1.00 → 0.88 に落ちた**
-  (点数は 0.63 のまま)。[README の 32 番](README.md)
+  (点数は 0.63 のまま)。[README の 32 番](https://github.com/mizchi/jev-playground/blob/main/docs/README.md#この探索から見えている一般則)
   (「1 リクエストに問を詰めても答えは動かない」は state が同じときの話)の
   **同じ state・別の問いという条件でも小さく動く**という例で、1 回の観測なので**仮説**。
 - **床は「上手い bot」ではない。** 170 問それぞれに書いた
@@ -1518,14 +1518,14 @@ truth だけが変わる**ことをテストにした —— 古い数え方に�
    クラスの点が **0.50 → 0.63**、confidence が **0.53 → 0.28** に動いた ——
    **答えはどちらでもほぼ定型**だったので、
    動いたのは主に「どれだけ確信するか」。
-   [51](51-question.md) はレバーが問いではなく事実だったと結論したが、
+   [51](https://github.com/mizchi/jev-playground/blob/main/docs/51-question.md) はレバーが問いではなく事実だったと結論したが、
    **ここではレバーが問いだった。**
 7. **1 回では読むな。** このレポートの最初の版は **22 問を 1 回ずつ**測って
    「calibration の向きが回によって反転する」を所見にしたが、
    **620 答えで測り直したら向きは安定して正しかった**(0.51 対 0.48)。
    **反転は標本の小ささの産物**だった。
    このリポジトリは他の実験で**ずっと `--repeat` を使ってきた**
-   ([22](22-code-criteria.md) [25](25-thresholds.md) [31](31-orchestration.md))——
+   ([22](https://github.com/mizchi/jev-playground/blob/main/docs/22-code-criteria.md) [25](https://github.com/mizchi/jev-playground/blob/main/docs/25-thresholds.md) [31](https://github.com/mizchi/jev-playground/blob/main/docs/31-orchestration.md))——
    **道具を持っていなかったのは私だけ。**
 8. **それでも、採点していない confidence は校正の主張に使えない。**
    [02 §3](02-moba.md) は霧の読みの confidence を見て
