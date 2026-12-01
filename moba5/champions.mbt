@@ -47,6 +47,7 @@ pub const ITEM_SLOTS = 3
 ///|
 /// A signature ability. Each one is a different *kind* of decision, which is
 /// the reason to have several rather than one tuned number:
+#derive(Eq)
 pub(all) enum Ability {
   /// No ability. The `classic` control champion, so the 3v3 baseline behaviour
   /// stays reproducible here too.
@@ -54,24 +55,24 @@ pub(all) enum Ability {
   /// Burst one enemy on this node, ignoring the frontline guard. This is the
   /// answer to a tank standing in front of a carry — and it is wasted on the
   /// tank itself.
-  Nuke(Int)
+  Nuke(Int32)
   /// Damage every enemy on this node. Worth more the more of them are grouped,
   /// so its value depends on the enemy's positioning, not ours.
-  Aoe(Int)
+  Aoe(Int32)
   /// Crowd control: the target cannot act for this many ticks. It deals no
   /// damage at all, so spending it correctly is purely a timing judgment.
-  Stun(Int)
+  Stun(Int32)
   /// Restore health to the lowest-health ally on this node (self included).
-  Heal(Int)
+  Heal(Int32)
   /// A temporary absorb on the lowest-health ally here. Unlike a heal it can be
   /// applied pre-emptively, before the damage lands.
-  Shield(Int)
+  Shield(Int32)
   /// Damage scaled by how much health the target is missing — a finisher. Wrong
   /// on a healthy target, decisive on a hurt one.
-  Execute(Int)
+  Execute(Int32)
   /// Move two nodes at once: an escape, or an engage nobody saw coming.
   Blink
-} derive(Eq)
+}
 
 ///|
 pub fn Ability::name(self : Ability) -> String {
@@ -113,11 +114,11 @@ pub(all) struct Kind {
   key : String
   /// The role this archetype is drafted into, for readable rosters.
   slot : String
-  dmg_type : Int
-  attack : Int
-  max_hp : Int
-  armor : Int
-  mr : Int
+  dmg_type : Int32
+  attack : Int32
+  max_hp : Int32
+  armor : Int32
+  mr : Int32
   /// A durable body that stands between attackers and the backline.
   frontline : Bool
   /// A ranged champion may `Poke` an adjacent node for half damage, taking
@@ -125,7 +126,7 @@ pub(all) struct Kind {
   ranged : Bool
   ability : Ability
   /// Ticks before the ability can be used again.
-  cooldown : Int
+  cooldown : Int32
   /// Attack gained per level, in percent of the base.
   ///
   /// Every archetype grew at the same 12% before this field existed, which
@@ -135,7 +136,7 @@ pub(all) struct Kind {
   /// and loses to it at level 6, so the same two teams have a window rather
   /// than a ranking. `power_ratio` reads the difference, and the `power` class
   /// is scored against it.
-  growth : Int
+  growth : Int32
 }
 
 ///|
@@ -354,13 +355,13 @@ pub fn Kind::dmg_type_name(self : Kind) -> String {
 /// what the counter charges once the components are in hand.
 pub(all) struct Item {
   key : String
-  cost : Int
+  cost : Int32
   builds_from : Array[String]
-  atk : Int
-  armor : Int
-  mr : Int
-  hp : Int
-  pen : Int
+  atk : Int32
+  armor : Int32
+  mr : Int32
+  hp : Int32
+  pen : Int32
   note : String
 }
 
@@ -376,11 +377,11 @@ pub const COMBINE_COST = 200
 ///|
 /// The price of a one-component item from nothing. Named because the benchmark
 /// and the baselines both use it as "one item's worth of gold".
-pub const ITEM_COST : Int = COMPONENT_COST + COMBINE_COST
+pub const ITEM_COST : Int32 = COMPONENT_COST + COMBINE_COST
 
 ///|
 /// The price of a two-component item from nothing.
-pub const BIG_ITEM_COST : Int = 2 * COMPONENT_COST + 250
+pub const BIG_ITEM_COST : Int32 = 2 * COMPONENT_COST + 250
 
 ///|
 /// The shop, in two tiers.
@@ -534,7 +535,7 @@ pub fn item_of(key : String) -> Item? {
 /// One level deep, because the shop is: `item_tree_is_two_deep` in
 /// `shop_wbtest.mbt` checks that rather than leaving it to be assumed, which
 /// is cheaper than making this recursive over data that cannot be cyclic.
-pub fn item_total_cost(key : String) -> Int {
+pub fn item_total_cost(key : String) -> Int32 {
   match item_of(key) {
     Some(it) => {
       let mut total = it.cost
@@ -630,7 +631,7 @@ pub let tournament_comps : Array[Comp] = [
 /// A composition's mean attack growth, in percent per level. The draft's timing
 /// axis: two comps with the same level-1 power and different growth do not have
 /// the same answer to "fight now or later".
-pub fn Comp::mean_growth(self : Comp) -> Int {
+pub fn Comp::mean_growth(self : Comp) -> Int32 {
   let mut sum = 0
   for p in self.picks {
     sum += kind_of(p).growth
@@ -641,7 +642,7 @@ pub fn Comp::mean_growth(self : Comp) -> Int {
 ///|
 /// A composition's level-1 attack, summed. Read against `mean_growth`, the two
 /// say which side of the curve a draft sits on.
-pub fn Comp::base_attack(self : Comp) -> Int {
+pub fn Comp::base_attack(self : Comp) -> Int32 {
   let mut sum = 0
   for p in self.picks {
     sum += kind_of(p).attack
@@ -702,7 +703,7 @@ pub fn Comp::has_sustain(self : Comp) -> Bool {
 
 ///|
 /// How many of a composition's picks are ranged.
-pub fn Comp::ranged_count(self : Comp) -> Int {
+pub fn Comp::ranged_count(self : Comp) -> Int32 {
   let mut n = 0
   for p in self.picks {
     if kind_of(p).ranged {

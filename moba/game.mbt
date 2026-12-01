@@ -14,11 +14,12 @@ pub const TEAM_B = 2
 ///|
 /// What a champion can be told to do in a tick. `Move` is to an adjacent node
 /// only; the rest act on whatever is in the champion's current node.
+#derive(Eq)
 pub(all) enum Action {
   /// Walk to an adjacent node.
-  Move(Int)
+  Move(Int32)
   /// Hit an enemy champion standing here, by champion id.
-  AttackChamp(Int)
+  AttackChamp(Int32)
   /// Hit the enemy tower or base standing here.
   AttackStructure
   /// Take gold from the minions or camp here.
@@ -27,7 +28,7 @@ pub(all) enum Action {
   Recall
   /// Do nothing.
   Hold
-} derive(Eq)
+}
 
 ///|
 pub fn Action::to_string(self : Action) -> String {
@@ -43,32 +44,32 @@ pub fn Action::to_string(self : Action) -> String {
 
 ///|
 pub struct Champ {
-  id : Int
+  id : Int32
   name : String
-  team : Int
+  team : Int32
   /// Lane this champion starts in; the scripted bot stays loyal to it.
   role : String
   /// Archetype key (marksman, mage, tank, …); "classic" is the uniform champ.
   kind : String
   /// Physical (AD) or magic (AP); see champions.mbt.
-  dmg_type : Int
+  dmg_type : Int32
   /// Per-tick damage before mitigation and the gold bonus.
-  attack : Int
+  attack : Int32
   /// Incoming physical / magic mitigation.
-  armor : Int
-  mr : Int
+  armor : Int32
+  mr : Int32
   /// A durable body that stands between attackers and the backline; see the
   /// guard rule in `step`. This is the mechanism that makes a frontline worth
   /// a roster slot despite its low damage.
   frontline : Bool
-  mut hp : Int
-  max_hp : Int
-  mut node : Int
-  mut gold : Int
+  mut hp : Int32
+  max_hp : Int32
+  mut node : Int32
+  mut gold : Int32
   /// Ticks until respawn. 0 when alive.
-  mut respawn : Int
-  mut kills : Int
-  mut deaths : Int
+  mut respawn : Int32
+  mut kills : Int32
+  mut deaths : Int32
 }
 
 ///|
@@ -80,10 +81,10 @@ pub fn Champ::alive(self : Champ) -> Bool {
 /// A tower, or a base when `is_base`. Towers must fall before the base behind
 /// them can be attacked.
 pub struct Structure {
-  node : Int
-  team : Int
-  mut hp : Int
-  max_hp : Int
+  node : Int32
+  team : Int32
+  mut hp : Int32
+  max_hp : Int32
   is_base : Bool
 }
 
@@ -96,9 +97,9 @@ pub fn Structure::alive(self : Structure) -> Bool {
 pub struct Game {
   champs : Array[Champ]
   structures : Array[Structure]
-  mut tick : Int
+  mut tick : Int32
   /// 0 while the game is running, otherwise the winning team.
-  mut winner : Int
+  mut winner : Int32
   /// One line per tick, for the report.
   log : Array[String]
 }
@@ -148,14 +149,14 @@ pub fn Game::with_comps(comp_a : Array[String], comp_b : Array[String]) -> Game 
 pub fn Game::with_handicap(
   comp_a : Array[String],
   comp_b : Array[String],
-  pct_a : Int,
-  pct_b : Int,
+  pct_a : Int32,
+  pct_b : Int32,
 ) -> Game {
   let champs = []
   let roles = ["top", "jungle", "bot"]
   let a_start = [1, 8, 5]
   let b_start = [3, 10, 7]
-  fn scale(x : Int, pct : Int) -> Int {
+  fn scale(x : Int32, pct : Int32) -> Int32 {
     let v = x * pct / 100
     if v < 1 {
       1
@@ -165,11 +166,11 @@ pub fn Game::with_handicap(
   }
 
   fn make(
-    i : Int,
-    team : Int,
-    start : Int,
+    i : Int32,
+    team : Int32,
+    start : Int32,
     comp : Array[String],
-    pct : Int,
+    pct : Int32,
   ) -> Champ {
     let k = kind_of(comp[i])
     let prefix = if team == TEAM_A { "A" } else { "B" }
@@ -213,7 +214,7 @@ pub fn Game::with_handicap(
 }
 
 ///|
-pub fn base_of(team : Int) -> Int {
+pub fn base_of(team : Int32) -> Int32 {
   if team == TEAM_A {
     A_BASE
   } else {
@@ -222,7 +223,7 @@ pub fn base_of(team : Int) -> Int {
 }
 
 ///|
-pub fn Game::structure_at(self : Game, node : Int) -> Structure? {
+pub fn Game::structure_at(self : Game, node : Int32) -> Structure? {
   for s in self.structures {
     if s.node == node && s.alive() {
       return Some(s)
@@ -234,7 +235,7 @@ pub fn Game::structure_at(self : Game, node : Int) -> Structure? {
 ///|
 /// A team's base can only be attacked once both its towers are down. Without
 /// this the jungle route would win every game on turn four.
-pub fn Game::base_exposed(self : Game, team : Int) -> Bool {
+pub fn Game::base_exposed(self : Game, team : Int32) -> Bool {
   for s in self.structures {
     if s.team == team && !s.is_base && s.alive() {
       return false
@@ -251,7 +252,7 @@ pub fn Game::base_exposed(self : Game, team : Int) -> Bool {
 /// reason to run a tank: without it, focus fire deletes the carries and a
 /// durable body is just a low-damage roster slot. A champion attacking the
 /// frontliner directly, or a team with no frontline up, is unaffected.
-pub fn Game::guarded_target(self : Game, target : Champ, node : Int) -> Champ {
+pub fn Game::guarded_target(self : Game, target : Champ, node : Int32) -> Champ {
   if target.frontline {
     return target
   }
@@ -274,14 +275,14 @@ pub fn Game::guarded_target(self : Game, target : Champ, node : Int) -> Champ {
 ///|
 /// Put every living champion on one node. Used only by the teamfight arena, to
 /// force a 3v3 on a single node with no map macro in the way.
-pub fn Game::place_all(self : Game, node : Int) -> Unit {
+pub fn Game::place_all(self : Game, node : Int32) -> Unit {
   for c in self.champs {
     c.node = node
   }
 }
 
 ///|
-pub fn Game::champs_at(self : Game, node : Int, team : Int) -> Array[Champ] {
+pub fn Game::champs_at(self : Game, node : Int32, team : Int32) -> Array[Champ] {
   let out = []
   for c in self.champs {
     if c.team == team && c.alive() && c.node == node {
@@ -297,7 +298,7 @@ pub fn Game::champs_at(self : Game, node : Int, team : Int) -> Array[Champ] {
 /// Which nodes a team can see: where its living champions stand, everything
 /// adjacent to them, and the nodes its surviving structures sit on. This is
 /// the only channel through which a policy learns about the enemy.
-pub fn Game::vision(self : Game, team : Int) -> Array[Bool] {
+pub fn Game::vision(self : Game, team : Int32) -> Array[Bool] {
   let seen = Array::make(N_NODES, false)
   for c in self.champs {
     if c.team == team && c.alive() {
@@ -317,7 +318,7 @@ pub fn Game::vision(self : Game, team : Int) -> Array[Bool] {
 
 ///|
 /// The enemy champions a team can currently see.
-pub fn Game::visible_enemies(self : Game, team : Int) -> Array[Champ] {
+pub fn Game::visible_enemies(self : Game, team : Int32) -> Array[Champ] {
   let seen = self.vision(team)
   let out = []
   for c in self.champs {
@@ -369,7 +370,7 @@ pub fn Game::legal_actions(self : Game, c : Champ) -> Array[Action] {
 ///|
 /// Apply one action per living champion, then resolve. `actions` is indexed by
 /// champion id; an id with no entry holds.
-pub fn Game::step(self : Game, actions : Map[Int, Action]) -> Unit {
+pub fn Game::step(self : Game, actions : Map[Int32, Action]) -> Unit {
   if self.winner != 0 {
     return
   }
@@ -396,12 +397,17 @@ pub fn Game::step(self : Game, actions : Map[Int, Action]) -> Unit {
   // applied. So in a mutual lethal both champions land their blow and both
   // die — there is no advantage to being resolved first, which the id-ordered
   // version quietly gave team A.
-  let champ_dmg : Map[Int, Int] = Map([])
+  let champ_dmg : Map[Int32, Int32] = Map([])
   // For gold/kill credit: the single largest hit on each dying target.
-  let top_hit : Map[Int, (Int, Int)] = Map([]) // target -> (attacker id, dmg)
-  let struct_dmg : Map[Int, Int] = Map([]) // structure index -> damage
-  let struct_top : Map[Int, (Int, Int)] = Map([])
-  fn note_top(m : Map[Int, (Int, Int)], key : Int, attacker : Int, dmg : Int) {
+  let top_hit : Map[Int32, (Int32, Int32)] = Map([]) // target -> (attacker id, dmg)
+  let struct_dmg : Map[Int32, Int32] = Map([]) // structure index -> damage
+  let struct_top : Map[Int32, (Int32, Int32)] = Map([])
+  fn note_top(
+    m : Map[Int32, (Int32, Int32)],
+    key : Int32,
+    attacker : Int32,
+    dmg : Int32,
+  ) {
     match m.get(key) {
       Some((_, best)) => if dmg > best { m[key] = (attacker, dmg) }
       None => m[key] = (attacker, dmg)
@@ -540,7 +546,7 @@ pub fn Game::step(self : Game, actions : Map[Int, Action]) -> Unit {
 
 ///|
 /// Total structure health left, used to decide a game that hits the tick cap.
-pub fn Game::structure_hp(self : Game, team : Int) -> Int {
+pub fn Game::structure_hp(self : Game, team : Int32) -> Int32 {
   let mut total = 0
   for s in self.structures {
     if s.team == team {

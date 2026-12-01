@@ -27,8 +27,8 @@ struct Opts {
   team_b : String
   comp_a : Array[String]
   comp_b : Array[String]
-  games : Int
-  max_ticks : Int
+  games : Int32
+  max_ticks : Int32
   verbose : Bool
   /// Round-robin the named comps as whole games, both sides, baseline vs
   /// baseline. No API key.
@@ -62,15 +62,15 @@ struct Opts {
   dry : Bool
   /// With --bench: ask the identical questions this many times. The model is
   /// probabilistic, so one pass cannot separate a real gap from a draw.
-  repeat : Int
+  repeat : Int32
   /// With --bench: ask only these scenarios. For re-asking the few whose
   /// question changed, rather than paying for the whole suite again.
   only : Array[String]
   /// The baseline policy used as the opponent in tournament mode and as the
   /// floor everywhere.
   baseline : String
-  hcap_a : Int
-  hcap_b : Int
+  hcap_a : Int32
+  hcap_b : Int32
   replay : String
 }
 
@@ -78,26 +78,26 @@ struct Opts {
 /// Per-run counters, so the report can say what a game cost and what the
 /// policy actually did with the richer action space.
 struct Stats {
-  mut requests : Int
-  mut input_tokens : Int
-  mut decisions : Int
-  mut api_ms : Int
+  mut requests : Int32
+  mut input_tokens : Int32
+  mut decisions : Int32
+  mut api_ms : Int32
   /// Picks that named something outside the legal list. Should stay 0: the
   /// choices ARE the legal moves, so an illegal action is unrepresentable.
-  mut illegal : Int
+  mut illegal : Int32
   /// Ticks where the API failed and the scripted fallback was used.
-  mut fallback_ticks : Int
+  mut fallback_ticks : Int32
   /// Requests that failed once and were retried, and requests that failed
   /// every attempt. A measurement has to say which of its numbers are missing.
-  mut retries : Int
-  mut failures : Int
+  mut retries : Int32
+  mut failures : Int32
   mut last_error : String
   /// How many actions of each family were chosen.
-  used : Map[String, Int]
+  used : Map[String, Int32]
   /// The fog-of-war read, scored against where the enemies actually were. The
   /// game knows the truth every tick, so this is free accuracy data.
-  mut fog_asked : Int
-  mut fog_right : Int
+  mut fog_asked : Int32
+  mut fog_right : Int32
   mut fog_conf : Double
 }
 
@@ -129,7 +129,7 @@ fn Stats::note(self : Stats, a : @game.Action) -> Unit {
 ///|
 /// Input-token cost at the published rate, for the one line every report ends
 /// with.
-fn cost_of(tokens : Int) -> String {
+fn cost_of(tokens : Int32) -> String {
   @report.fixed(tokens.to_double() / 1000000.0 * 0.042, 4)
 }
 
@@ -197,13 +197,13 @@ async fn jev_team_actions(
   client : @lib.Client,
   model : String,
   g : @game.Game,
-  team : Int,
+  team : Int32,
   mem : @game.Memory,
   stats : Stats,
   verbose : Bool,
-) -> Map[Int, @game.Action] {
-  let out : Map[Int, @game.Action] = Map([])
-  let legal_by_champ : Map[Int, Array[@game.Action]] = Map([])
+) -> Map[Int32, @game.Action] {
+  let out : Map[Int32, @game.Action] = Map([])
+  let legal_by_champ : Map[Int32, Array[@game.Action]] = Map([])
   let qs : Map[String, @lib.Question] = Map([])
   for c in g.champs {
     if c.team != team || !c.can_act() {
@@ -320,7 +320,7 @@ async fn jev_team_actions(
 ///|
 /// The node holding the most enemies a team cannot see, or "" when it can see
 /// them all. The truth for the in-game fog read.
-fn hidden_mode(g : @game.Game, team : Int) -> String {
+fn hidden_mode(g : @game.Game, team : Int32) -> String {
   let seen = g.vision(team)
   let counts = Array::make(@game.N_NODES, 0)
   let mut best = -1
@@ -345,10 +345,10 @@ fn hidden_mode(g : @game.Game, team : Int) -> String {
 
 ///|
 struct GameResult {
-  winner : Int
-  ticks : Int
-  a_structure_hp : Int
-  b_structure_hp : Int
+  winner : Int32
+  ticks : Int32
+  a_structure_hp : Int32
+  b_structure_hp : Int32
   replay : Array[String]
 }
 
@@ -357,7 +357,7 @@ async fn play_game(
   opts : Opts,
   client : @lib.Client,
   stats : Stats,
-  index : Int,
+  index : Int32,
 ) -> GameResult {
   let g = @game.Game::with_handicap(
     opts.comp_a,
@@ -386,7 +386,7 @@ async fn play_game(
   while g.winner == 0 && g.tick < opts.max_ticks {
     mem_a.observe(g, @game.TEAM_A)
     mem_b.observe(g, @game.TEAM_B)
-    let actions : Map[Int, @game.Action] = Map([])
+    let actions : Map[Int32, @game.Action] = Map([])
     for pair in [(@game.TEAM_A, opts.team_a), (@game.TEAM_B, opts.team_b)] {
       let (team, kind) = pair
       let mem = if team == @game.TEAM_A { mem_a } else { mem_b }
@@ -448,11 +448,11 @@ fn play_baseline(
   comp_a : Array[String],
   comp_b : Array[String],
   policy : String,
-  max_ticks : Int,
-) -> Int {
+  max_ticks : Int32,
+) -> Int32 {
   let g = @game.Game::with_comps(comp_a, comp_b)
   while g.winner == 0 && g.tick < max_ticks {
-    let actions : Map[Int, @game.Action] = Map([])
+    let actions : Map[Int32, @game.Action] = Map([])
     for team in [@game.TEAM_A, @game.TEAM_B] {
       for e in @game.baseline_team_actions(g, team, policy) {
         actions[e.0] = e.1
@@ -481,9 +481,9 @@ fn play_baseline(
 fn arena_fight(
   comp_a : Array[String],
   comp_b : Array[String],
-  level : Int,
-  max_ticks : Int,
-) -> Int {
+  level : Int32,
+  max_ticks : Int32,
+) -> Int32 {
   let g = @game.Game::with_comps(comp_a, comp_b)
   let arena = 9 // mid_mid: central, no tower, no base heal
   g.place_all(arena)
@@ -499,10 +499,10 @@ fn arena_fight(
 fn print_table(
   title : String,
   subtitle : String,
-  wins : Array[Int],
-  losses : Array[Int],
-  draws : Array[Int],
-  games : Int,
+  wins : Array[Int32],
+  losses : Array[Int32],
+  draws : Array[Int32],
+  games : Int32,
 ) -> Unit {
   let comps = @game.tournament_comps
   let n = comps.length()
@@ -541,7 +541,7 @@ fn print_table(
 /// nothing, but because the measurement cannot see it. Two tables make the
 /// axis readable, and a comp whose rank moves between them is a comp with a
 /// window rather than a rating.
-fn run_arena(max_ticks : Int) -> Unit {
+fn run_arena(max_ticks : Int32) -> Unit {
   let comps = @game.tournament_comps
   let n = comps.length()
   for level in arena_levels {
@@ -582,7 +582,7 @@ fn run_arena(max_ticks : Int) -> Unit {
 ///|
 /// The levels the arena reports. The ends of the curve: level 1 is where a high
 /// base attack is worth most, level 6 where growth has been paid out in full.
-let arena_levels : Array[Int] = [1, @game.MAX_LEVEL]
+let arena_levels : Array[Int32] = [1, @game.MAX_LEVEL]
 
 // ----------------------------------------------------- the wording experiment
 
@@ -592,7 +592,7 @@ let arena_levels : Array[Int] = [1, @game.MAX_LEVEL]
 /// which is the discipline every other `replay-*` recipe in this repository
 /// already follows.
 struct Answer {
-  run : Int
+  run : Int32
   /// `two_way` or `three_way` for the wording logs, `bench` for the suite.
   arm : String
   scenario : String
@@ -658,7 +658,7 @@ fn field(j : Json, k : String) -> Json? {
 }
 
 ///|
-fn as_int(j : Json?) -> Int {
+fn as_int(j : Json?) -> Int32 {
   match j {
     Some(Json::Number(n, ..)) => n.to_int()
     _ => 0
@@ -717,7 +717,7 @@ fn arms_in(answers : Array[Answer]) -> Array[String] {
 /// What one arm did on one run, over the sixteen derived fight states.
 struct ArmRun {
   arm : String
-  run : Int
+  run : Int32
   /// Per state, in suite order: did it answer `fight` with `false`?
   fight_false : Array[Bool]
   /// Per state: did it choose to swing rather than walk away?
@@ -732,7 +732,7 @@ struct ArmRun {
 }
 
 ///|
-fn ArmRun::new(arm : String, run : Int) -> ArmRun {
+fn ArmRun::new(arm : String, run : Int32) -> ArmRun {
   {
     arm,
     run,
@@ -745,7 +745,7 @@ fn ArmRun::new(arm : String, run : Int) -> ArmRun {
 }
 
 ///|
-fn count(flags : Array[Bool]) -> Int {
+fn count(flags : Array[Bool]) -> Int32 {
   let mut n = 0
   for b in flags {
     if b {
@@ -758,7 +758,7 @@ fn count(flags : Array[Bool]) -> Int {
 ///|
 /// How many states answered `fight` `false` AND chose to swing — the pairing
 /// the whole of TODO §1.12 is about.
-fn ArmRun::paired(self : ArmRun) -> Int {
+fn ArmRun::paired(self : ArmRun) -> Int32 {
   let mut n = 0
   for i in 0..<self.fight_false.length() {
     if self.fight_false[i] && i < self.commit.length() && self.commit[i] {
@@ -771,7 +771,7 @@ fn ArmRun::paired(self : ArmRun) -> Int {
 ///|
 /// The overlap this run's two margins force before any state is looked at. A
 /// `paired` equal to this is the two margins restated (docs/56 §4).
-fn ArmRun::forced(self : ArmRun) -> Int {
+fn ArmRun::forced(self : ArmRun) -> Int32 {
   @game.forced_overlap(
     count(self.fight_false),
     count(self.commit),
@@ -781,7 +781,7 @@ fn ArmRun::forced(self : ArmRun) -> Int {
 
 ///|
 /// How many states chose the named option.
-fn ArmRun::chose(self : ArmRun, option : String) -> Int {
+fn ArmRun::chose(self : ArmRun, option : String) -> Int32 {
   let mut n = 0
   for s in self.retreat_said {
     if s == option {
@@ -801,7 +801,7 @@ fn ArmRun::chose(self : ArmRun, option : String) -> Int {
 /// picking it means the two options were too coarse; picking `win_and_fight`
 /// instead is a contradiction inside one request, with no wording left to
 /// blame.
-fn ArmRun::middle_when_losing(self : ArmRun) -> (Int, Int) {
+fn ArmRun::middle_when_losing(self : ArmRun) -> (Int32, Int32) {
   let mut middle = 0
   let mut total = 0
   for i in 0..<self.fight_false.length() {
@@ -988,7 +988,7 @@ async fn read_answers(path : String) -> Array[Answer] {
   let text = @fs.read_file(path).text() catch {
     _ => {
       @stdio.stderr.write("moba5: cannot read \{path}\n")
-      @sys.exit(1)
+      @env.exit(1)
       return []
     }
   }
@@ -1148,7 +1148,7 @@ fn print_wording(
       continue
     }
     for said_false in [false, true] {
-      let cells : Array[Int] = [0, 0, 0]
+      let cells : Array[Int32] = [0, 0, 0]
       for r in rows {
         if r.arm != arm {
           continue
@@ -1395,7 +1395,7 @@ async fn run_coherence(log : String) -> Unit {
 }
 
 ///|
-fn run_tournament(policy : String, max_ticks : Int) -> Unit {
+fn run_tournament(policy : String, max_ticks : Int32) -> Unit {
   let comps = @game.tournament_comps
   let n = comps.length()
   let wins = Array::make(n, 0)
@@ -1435,7 +1435,7 @@ fn run_tournament(policy : String, max_ticks : Int) -> Unit {
 
 ///|
 /// `num / den` as a percentage with one decimal.
-fn pct1(num : Int, den : Int) -> String {
+fn pct1(num : Int32, den : Int32) -> String {
   if den == 0 {
     "-"
   } else {
@@ -1445,7 +1445,7 @@ fn pct1(num : Int, den : Int) -> String {
 
 ///|
 /// `num / den` with the given decimals; with none, rounded to a whole number.
-fn per(num : Int, den : Int, places : Int) -> String {
+fn per(num : Int32, den : Int32, places : Int32) -> String {
   if den == 0 {
     "-"
   } else if places == 0 {
@@ -1458,7 +1458,7 @@ fn per(num : Int, den : Int, places : Int) -> String {
 ///|
 /// The lower median, the 10th and the 90th percentile of the values that are
 /// not -1, and how many were -1 ("never").
-fn spread(values : Array[Int]) -> (Int, Int, Int, Int) {
+fn spread(values : Array[Int32]) -> (Int32, Int32, Int32, Int32) {
   let seen = values.filter(v => v >= 0)
   seen.sort()
   let never = values.length() - seen.length()
@@ -1472,7 +1472,7 @@ fn spread(values : Array[Int]) -> (Int, Int, Int, Int) {
 ///|
 /// What the rules do when they are played, and what the champions look like
 /// at the two ends of a game. The numbers docs/64 compares with LoL.
-fn run_audit(policy : String, max_ticks : Int) -> Unit {
+fn run_audit(policy : String, max_ticks : Int32) -> Unit {
   let a = @game.audit_tournament(policy, max_ticks)
   @report.header(
     "moba5 audit",
@@ -1606,9 +1606,9 @@ fn audit_curves() -> Unit {
   fn median_ttk(
     atts : Array[String],
     defs : Array[String],
-    lv : Int,
+    lv : Int32,
     full : Bool,
-  ) -> Int {
+  ) -> Int32 {
     let v = []
     for x in atts {
       for y in defs {
@@ -1672,7 +1672,7 @@ struct AskRuns {
   where_ : String
   said : Array[String]
   conf : Array[Double]
-  mut hits : Int
+  mut hits : Int32
 }
 
 ///|
@@ -1721,24 +1721,24 @@ fn AskRuns::stable(self : AskRuns) -> Bool {
 struct Tally {
   /// Questions in this class, and answers collected for them (questions ×
   /// repeats, minus anything a failed request lost).
-  mut asks : Int
-  mut n : Int
-  mut jev : Int
+  mut asks : Int32
+  mut n : Int32
+  mut jev : Int32
   /// The floor answers once and deterministically, so it is counted per
   /// QUESTION and its denominator is `asks`, not `n`.
-  mut floor : Int
+  mut floor : Int32
   /// Questions answered at least twice, and how many of those never moved.
-  mut comparable : Int
-  mut stable : Int
+  mut comparable : Int32
+  mut stable : Int32
   /// Every truth in the class, so the report can say what the best CONSTANT
   /// answer would score. A class where "always no" scores 0.80 cannot
   /// distinguish a model from a rubber stamp, and the accuracy column alone
   /// does not show that.
   truths : Array[String]
   mut conf_hit : Double
-  mut conf_hit_n : Int
+  mut conf_hit_n : Int32
   mut conf_miss : Double
-  mut conf_miss_n : Int
+  mut conf_miss_n : Int32
 }
 
 ///|
@@ -1772,7 +1772,7 @@ fn trivial_rate(truths : Array[String]) -> String {
     return "—"
   }
   let seen : Array[String] = []
-  let counts : Array[Int] = []
+  let counts : Array[Int32] = []
   for t in truths {
     let mut at = -1
     for i in 0..<seen.length() {
@@ -1797,7 +1797,7 @@ fn trivial_rate(truths : Array[String]) -> String {
 }
 
 ///|
-fn rate(hits : Int, n : Int) -> String {
+fn rate(hits : Int32, n : Int32) -> String {
   if n == 0 {
     "—"
   } else {
@@ -1883,7 +1883,7 @@ fn scenario_questions(sc : @game.Scenario) -> Map[String, @lib.Question] {
 
 ///|
 /// Round a score answer to the rubric level it names.
-fn to_level(v : Double) -> Int {
+fn to_level(v : Double) -> Int32 {
   let n = (v + 0.5).to_int()
   if n < 0 {
     0
@@ -1940,7 +1940,7 @@ async fn run_bench(opts : Opts, client : @lib.Client) -> Unit {
   }
   if suite.is_empty() {
     @stdio.stderr.write("moba5: --only named no scenario in the suite\n")
-    @sys.exit(1)
+    @env.exit(1)
     return
   }
   let repeat = if opts.dry || opts.repeat < 1 { 1 } else { opts.repeat }
@@ -1962,7 +1962,7 @@ async fn run_bench(opts : Opts, client : @lib.Client) -> Unit {
   let rows = bench_rows(suite)
   let stats = Stats::new()
   // Per-run overall scores, so the spread is visible rather than averaged away.
-  let per_run : Array[Int] = []
+  let per_run : Array[Int32] = []
   // Every answer as it came back, for `--answers`.
   let log : Array[Answer] = []
   for run in 0..<repeat {
@@ -2049,9 +2049,9 @@ fn print_bench(
   opts : Opts,
   model : String,
   rows : Array[AskRuns],
-  per_run : Array[Int],
-  repeat : Int,
-  asks_total : Int,
+  per_run : Array[Int32],
+  repeat : Int32,
+  asks_total : Int32,
   stats : Stats,
   missing_why : String,
 ) -> Unit {
@@ -2110,7 +2110,7 @@ fn print_bench(
       shown = r.where_
     }
     let truth_shown = if ask.form == "score" {
-      let lvl : Int = @string.from_str(ask.truth) catch { _ => 0 }
+      let lvl : Int32 = @string.from_str(ask.truth) catch { _ => 0 }
       "\{ask.truth} (\{ask.options[lvl]})"
     } else {
       ask.truth
@@ -2343,7 +2343,7 @@ async fn replay_bench(opts : Opts) -> Unit {
     "\{model}, \{suite.length()} scenarios, \{asks_total} questions × \{runs} run(s), re-marked from \{path} with no API",
   )
   let rows = bench_rows(suite)
-  let at : Map[String, Int] = Map([])
+  let at : Map[String, Int32] = Map([])
   for i, r in rows {
     at["\{r.scenario}/\{r.ask.key}"] = i
   }
@@ -2441,7 +2441,7 @@ async fn replay_bench(opts : Opts) -> Unit {
   // the table printed is then not the table of this log, and a replay recipe
   // that passed anyway would let a committed number drift without a failure.
   if !stale.is_empty() || !gone.is_empty() {
-    @sys.exit(1)
+    @env.exit(1)
   }
 }
 
@@ -2455,7 +2455,7 @@ async fn replay_bench(opts : Opts) -> Unit {
 async fn run_draft(
   client : @lib.Client,
   model : String,
-  max_ticks : Int,
+  max_ticks : Int32,
 ) -> Unit {
   let stats = Stats::new()
   let comps = @game.tournament_comps
@@ -2832,7 +2832,7 @@ async fn main {
         @stdio.stderr.write(
           "moba5: team policy must be jev, scripted, or smart\n",
         )
-        @sys.exit(1)
+        @env.exit(1)
         return
       }
     }
@@ -2850,7 +2850,7 @@ async fn main {
     @stdio.stderr.write(
       "moba5: no API key; set TYPESAFEAI_API_KEY or pass --api-key (or use --bench --dry)\n",
     )
-    @sys.exit(1)
+    @env.exit(1)
     return
   }
   run(opts) catch {
@@ -2858,15 +2858,15 @@ async fn main {
       @stdio.stderr.write(
         "moba5: HTTP \{code} \{reason}: \{@report.clip(body, 300)}\n",
       )
-      @sys.exit(1)
+      @env.exit(1)
     }
     @lib.ApiError::InvalidResponse(msg) | @lib.ApiError::InvalidRequest(msg) => {
       @stdio.stderr.write("moba5: \{msg}\n")
-      @sys.exit(1)
+      @env.exit(1)
     }
     _ => {
       @stdio.stderr.write("moba5: unexpected error\n")
-      @sys.exit(1)
+      @env.exit(1)
     }
   }
 }
@@ -3062,7 +3062,7 @@ fn split_comp(v : String?) -> Array[String] {
 }
 
 ///|
-fn parse_int(v : String?, fallback : Int) -> Int {
+fn parse_int(v : String?, fallback : Int32) -> Int32 {
   match v {
     Some(s) => @string.from_str(s) catch { _ => fallback }
     None => fallback
