@@ -2,13 +2,11 @@ import {
   "mizchi/jev-playground-moba/lib",
   "mizchi/jev-playground-moba/moba" @game,
   "mizchi/jev-playground-moba/report",
-  "moonbitlang/async",
   "moonbitlang/async/fs",
   "moonbitlang/async/stdio",
   "moonbitlang/core/argparse",
   "moonbitlang/core/env",
   "moonbitlang/core/string",
-  "moonbitlang/x/sys",
 }
 
 supported_targets = "+native"

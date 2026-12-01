@@ -13,9 +13,9 @@
 ///
 ///   moon run --target native cmd/moba_referee -- --port 8971 --games 2
 struct Opts {
-  port : Int
-  games : Int
-  max_ticks : Int
+  port : Int32
+  games : Int32
+  max_ticks : Int32
   verbose : Bool
   comp_a : Array[String]
   comp_b : Array[String]
@@ -70,7 +70,7 @@ async fn main {
   let matches = @argparse.parse(cmd) catch {
     msg => {
       @stdio.stderr.write("moba_referee: usage: \{msg}\n")
-      @sys.exit(1)
+      @env.exit(1)
       return
     }
   }
@@ -86,7 +86,7 @@ async fn main {
   serve(opts) catch {
     err => {
       @stdio.stderr.write("moba_referee: \{err}\n")
-      @sys.exit(1)
+      @env.exit(1)
     }
   }
 }
@@ -95,7 +95,7 @@ async fn main {
 /// One connected team: the socket plus which side it plays.
 struct Client {
   conn : @socket.Tcp
-  team : Int
+  team : Int32
 }
 
 ///|
@@ -144,8 +144,8 @@ async fn play_game(
   opts : Opts,
   client_a : Client,
   client_b : Client,
-  index : Int,
-) -> Int {
+  index : Int32,
+) -> Int32 {
   let g = @game.Game::with_comps(opts.comp_a, opts.comp_b)
   let mem_a = @game.Memory::new()
   let mem_b = @game.Memory::new()
@@ -169,7 +169,7 @@ async fn play_game(
 
     // Both exchanges run concurrently, so the two player processes think in
     // parallel. Each returns champion-id -> chosen action string.
-    let replies : Map[Int, Map[Int, String]] = Map([])
+    let replies : Map[Int32, Map[Int32, String]] = Map([])
     @async.with_task_group(group => {
       group.spawn_bg(() => {
         replies.set(@game.TEAM_A, exchange(client_a.conn, turn_a))
@@ -180,7 +180,7 @@ async fn play_game(
     })
 
     // Resolve each team's strings back into actions against the live state.
-    let actions : Map[Int, @game.Action] = Map([])
+    let actions : Map[Int32, @game.Action] = Map([])
     for team_reply in [replies.get(@game.TEAM_A), replies.get(@game.TEAM_B)] {
       match team_reply {
         Some(chosen) =>
@@ -263,8 +263,8 @@ async fn play_game(
 /// Never raises: a read/parse failure (a crashed player) yields an empty map,
 /// which the referee treats as every champion holding, so one side dying does
 /// not take the whole game down.
-async fn exchange(conn : @socket.Tcp, turn : String) -> Map[Int, String] {
-  let out : Map[Int, String] = Map([])
+async fn exchange(conn : @socket.Tcp, turn : String) -> Map[Int32, String] {
+  let out : Map[Int32, String] = Map([])
   let line = try {
     conn.write(turn)
     conn.read_until("\n").unwrap_or("")
@@ -280,7 +280,7 @@ async fn exchange(conn : @socket.Tcp, turn : String) -> Map[Int, String] {
       match fields.get("actions") {
         Some(Json::Object(acts)) =>
           for k, v in acts {
-            let id : Int = @string.from_str(k) catch { _ => continue }
+            let id : Int32 = @string.from_str(k) catch { _ => continue }
             match v {
               Json::String(s) => out[id] = s
               _ => ()
@@ -304,7 +304,7 @@ async fn read_line(conn : @socket.Tcp) -> String {
 }
 
 ///|
-fn parse_hello(line : String) -> Int raise {
+fn parse_hello(line : String) -> Int32 raise {
   let json = @json.parse(line)
   match json {
     Json::Object(fields) =>
@@ -318,7 +318,7 @@ fn parse_hello(line : String) -> Int raise {
 }
 
 ///|
-fn find_client(clients : Array[Client], team : Int) -> Client raise {
+fn find_client(clients : Array[Client], team : Int32) -> Client raise {
   for c in clients {
     if c.team == team {
       return c
@@ -328,7 +328,7 @@ fn find_client(clients : Array[Client], team : Int) -> Client raise {
 }
 
 ///|
-fn team_name(team : Int) -> String {
+fn team_name(team : Int32) -> String {
   if team == @game.TEAM_A {
     "A"
   } else {
@@ -337,7 +337,7 @@ fn team_name(team : Int) -> String {
 }
 
 ///|
-fn int_opt(matches : @argparse.Matches, key : String, dflt : Int) -> Int {
+fn int_opt(matches : @argparse.Matches, key : String, dflt : Int32) -> Int32 {
   match matches.values.get(key) {
     Some(arr) if arr.length() > 0 =>
       @string.from_str(arr[0]) catch {

@@ -1,20 +1,21 @@
 ///|
 /// Errors surfaced by the TypeSafe AI client.
+#derive(Debug)
 pub(all) suberror ApiError {
   /// Non-2xx HTTP response: (status code, reason phrase, response body).
-  Http(Int, String, String)
+  Http(Int32, String, String)
   /// The server answered 2xx but the body was not the expected shape.
   InvalidResponse(String)
   /// The request breaks a documented server limit; caught before sending.
   InvalidRequest(String)
-} derive(Debug)
+}
 
 ///|
 /// Largest number of choices a single `Choice` question may carry. Past this
 /// the server answers `400 {"detail":"Too many choices. Must have at most 255
 /// choices."}`. The limit is absent from the OpenAPI schema; it was found by
 /// probing the live API, so treat it as observed rather than promised.
-pub let max_choices : Int = 255
+pub let max_choices : Int32 = 255
 
 ///|
 /// A typed question to ask about the `state`. Mirrors the three TypeSafe
@@ -140,8 +141,8 @@ pub(all) struct SystemOneRequest {
 pub(all) struct SystemOneResponse {
   model : String
   answers : Map[String, Answer]
-  input_tokens : Int
-  output_tokens : Int
+  input_tokens : Int32
+  output_tokens : Int32
 }
 
 ///|
@@ -305,36 +306,44 @@ pub fn Question::from_json(json : Json) -> Question raise {
         None | Some(Json::Null) => Map([])
         Some(obj) => json_object(obj, "question.criteria")
       }
-      let pick = key => match get_json_opt(nested, key) {
-        Some(j) => Some(j)
-        None => get_json_opt(m, key)
+      let pick = key => {
+        match get_json_opt(nested, key) {
+          Some(j) => Some(j)
+          None => get_json_opt(m, key)
+        }
       }
       Noul(get_json_opt(m, "instructions"), pick("true"), pick("false"))
     }
     Some(Json::String("choice")) =>
-      Choice(get_json_opt(m, "instructions"), match m.get("criteria") {
-        Some(Json::Object(fields)) => {
-          let out : Map[String, Json] = Map([])
-          for k, v in fields {
-            out[k] = v
+      Choice(
+        get_json_opt(m, "instructions"),
+        match m.get("criteria") {
+          Some(Json::Object(fields)) => {
+            let out : Map[String, Json] = Map([])
+            for k, v in fields {
+              out[k] = v
+            }
+            out
           }
-          out
-        }
-        Some(other) =>
-          raise ApiError::InvalidResponse(
-            "question.criteria: expected object, got \{other.stringify()}",
-          )
-        None => raise ApiError::InvalidResponse("question.criteria: missing")
-      })
+          Some(other) =>
+            raise ApiError::InvalidResponse(
+              "question.criteria: expected object, got \{other.stringify()}",
+            )
+          None => raise ApiError::InvalidResponse("question.criteria: missing")
+        },
+      )
     Some(Json::String("score")) =>
-      Score(get_json_opt(m, "instructions"), match m.get("criteria") {
-        Some(Json::Array(items)) => items
-        Some(other) =>
-          raise ApiError::InvalidResponse(
-            "question.criteria: expected array, got \{other.stringify()}",
-          )
-        None => raise ApiError::InvalidResponse("question.criteria: missing")
-      })
+      Score(
+        get_json_opt(m, "instructions"),
+        match m.get("criteria") {
+          Some(Json::Array(items)) => items
+          Some(other) =>
+            raise ApiError::InvalidResponse(
+              "question.criteria: expected array, got \{other.stringify()}",
+            )
+          None => raise ApiError::InvalidResponse("question.criteria: missing")
+        },
+      )
     Some(other) =>
       raise ApiError::InvalidResponse(
         "question.type: unknown \{other.stringify()}",

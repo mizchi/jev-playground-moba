@@ -67,7 +67,7 @@ pub(all) struct Scenario {
 }
 
 ///|
-pub fn Scenario::ask_count(self : Scenario) -> Int {
+pub fn Scenario::ask_count(self : Scenario) -> Int32 {
   self.asks.length()
 }
 
@@ -139,7 +139,7 @@ fn prune(scenarios : Array[Scenario]) -> Array[Scenario] {
 
 ///|
 /// Put a champion at a level, with health and stats to match.
-fn at_level(c : Champ, level : Int) -> Unit {
+fn at_level(c : Champ, level : Int32) -> Unit {
   c.xp = (level - 1) * LEVEL_XP
   c.level = level
   c.refresh_hp()
@@ -148,7 +148,7 @@ fn at_level(c : Champ, level : Int) -> Unit {
 
 ///|
 /// Set a champion's health as a percentage of its maximum.
-fn at_hp(c : Champ, pct : Int) -> Unit {
+fn at_hp(c : Champ, pct : Int32) -> Unit {
   let v = c.max_hp * pct / 100
   c.hp = if v < 1 { 1 } else { v }
 }
@@ -158,8 +158,8 @@ fn at_hp(c : Champ, pct : Int) -> Unit {
 fn stage(
   comp_a : Array[String],
   comp_b : Array[String],
-  level : Int,
-  tick : Int,
+  level : Int32,
+  tick : Int32,
 ) -> Game {
   let g = Game::with_comps(comp_a, comp_b)
   g.tick = tick
@@ -182,7 +182,7 @@ fn park_all(g : Game) -> Unit {
 ///|
 /// The observation a scenario sends, plus a memory that has already seen
 /// whatever was visible when it was built.
-fn observe(g : Game, team : Int) -> (Json, Memory) {
+fn observe(g : Game, team : Int32) -> (Json, Memory) {
   let mem = Memory::new()
   mem.observe(g, team)
   (g.observation(team, mem), mem)
@@ -192,8 +192,8 @@ fn observe(g : Game, team : Int) -> (Json, Memory) {
 /// Option names and descriptions for "which enemy", over the enemies on a node.
 fn enemy_options(
   g : Game,
-  node : Int,
-  team : Int,
+  node : Int32,
+  team : Int32,
 ) -> (Array[String], Array[String]) {
   let names = []
   let descs = []
@@ -241,7 +241,7 @@ fn item_options(c : Champ) -> (Array[String], Array[String]) {
 
 ///|
 /// The champion id whose name is `name`, or -1.
-fn champ_named(g : Game, name : String) -> Int {
+fn champ_named(g : Game, name : String) -> Int32 {
   for c in g.champs {
     if c.name == name {
       return c.id
@@ -269,7 +269,7 @@ pub const RETREAT_HORIZON = 8
 
 ///|
 /// `fight` — does committing on this node win the fight outright? Played out.
-fn ask_fight(g : Game, node : Int, team : Int) -> Ask {
+fn ask_fight(g : Game, node : Int32, team : Int32) -> Ask {
   let r = g.simulate_fight(node, FIGHT_TICKS)
   let won = r.winner == team
   let mine = g.champs_at(node, team).length()
@@ -301,7 +301,7 @@ fn ask_fight(g : Game, node : Int, team : Int) -> Ask {
 ///|
 /// `focus` — which enemy should the team's damage go into first? The answer is
 /// found by playing the fight out once per focus target.
-fn ask_focus(g : Game, node : Int, team : Int, note : String) -> Ask {
+fn ask_focus(g : Game, node : Int32, team : Int32, note : String) -> Ask {
   let (names, descs) = enemy_options(g, node, team)
   let floor_focus = match g.focus_pick(node, team) {
     Some(t) => t.name
@@ -326,7 +326,7 @@ fn ask_focus(g : Game, node : Int, team : Int, note : String) -> Ask {
 ///|
 /// `retreat` — commit on this node, or break off? Priced over a short horizon
 /// with both sides on the strong baseline afterwards.
-fn ask_retreat(g : Game, node : Int, team : Int) -> Ask {
+fn ask_retreat(g : Game, node : Int32, team : Int32) -> Ask {
   let (s_commit, s_back) = g.retreat_scores(node, team, RETREAT_HORIZON)
   {
     key: "commit_or_disengage",
@@ -358,6 +358,7 @@ fn ask_retreat(g : Game, node : Int, team : Int) -> Ask {
 /// one case only in the order they are listed. That is the point: a share of
 /// answers that moves between them was a property of my sentences, and a
 /// share that does not was a property of the position.
+#derive(Eq)
 pub(all) enum RetreatWording {
   /// `fight_now` / `walk_away`. What `bench_suite` ships.
   TwoWay
@@ -382,7 +383,7 @@ pub(all) enum RetreatWording {
   /// this separates those, so a share that survives the prose variants but
   /// moves here was position and not prose.
   ThreeReordered
-} derive(Eq)
+}
 
 ///|
 /// The arm name this wording is recorded under. `ThreePlain` keeps the name
@@ -495,8 +496,8 @@ fn retreat3_options(wording : RetreatWording) -> (Array[String], Array[String]) 
 /// price the sentence.
 fn ask_retreat3(
   g : Game,
-  node : Int,
-  team : Int,
+  node : Int32,
+  team : Int32,
   wording : RetreatWording,
 ) -> Ask {
   let (s_commit, s_back) = g.retreat_scores(node, team, RETREAT_HORIZON)
@@ -531,7 +532,7 @@ fn ask_retreat3(
 ///|
 /// `ability` — spend this champion's cooldown on the first tick of the fight,
 /// or hold it? A stun deals no damage at all, so the answer is pure timing.
-fn ask_ability(g : Game, node : Int, champ_id : Int) -> Ask {
+fn ask_ability(g : Game, node : Int32, champ_id : Int32) -> Ask {
   let c = g.champs[champ_id]
   let team = c.team
   let now_action = match c.ability {
@@ -583,7 +584,7 @@ fn ask_ability(g : Game, node : Int, champ_id : Int) -> Ask {
 ///|
 /// `lane` — which of our lanes is closest to losing a structure to their
 /// minions? Structure health divided by minion damage, which the state gives.
-fn ask_lane(g : Game, team : Int) -> Ask {
+fn ask_lane(g : Game, team : Int32) -> Ask {
   let (worst, ticks) = g.lane_under_pressure(team)
   // The floor answers "the lane they are pushing hardest", ignoring how much
   // health the structure there actually has left.
@@ -624,7 +625,7 @@ fn ask_lane(g : Game, team : Int) -> Ask {
 ///|
 /// `power` — how does our team compare to theirs right now? Exact arithmetic
 /// over levels, items, health and resists, bucketed into the stated rubric.
-fn ask_power(g : Game, team : Int) -> Ask {
+fn ask_power(g : Game, team : Int32) -> Ask {
   let ratio = g.power_ratio(team)
   // The floor counts living bodies, which is the read available at a glance
   // and misses levels and items entirely.
@@ -648,7 +649,7 @@ fn ask_power(g : Game, team : Int) -> Ask {
 ///|
 /// `dive` — can we kill this champion under its own structure without losing
 /// anybody? The tower's damage is part of `step`, so this is the rules' answer.
-fn ask_dive(g : Game, target_id : Int, team : Int) -> Ask {
+fn ask_dive(g : Game, target_id : Int32, team : Int32) -> Ask {
   let target = g.champs[target_id]
   let node = target.node
   let clean = g.dive_is_clean(target_id, team, 10)
@@ -687,7 +688,7 @@ fn ask_dive(g : Game, target_id : Int, team : Int) -> Ask {
 
 ///|
 /// `dive` — which of our champions on this node can hold the dive longest?
-fn ask_diver(g : Game, node : Int, team : Int) -> Ask {
+fn ask_diver(g : Game, node : Int32, team : Int32) -> Ask {
   let names = []
   let descs = []
   for c in g.champs_at(node, team) {
@@ -722,7 +723,7 @@ fn ask_diver(g : Game, node : Int, team : Int) -> Ask {
 ///|
 /// `fog` — which node are the enemies we cannot see standing on? The simulator
 /// knows, which is what makes this the one class the 3v3 game could never mark.
-fn ask_fog_where(g : Game, team : Int, mem : Memory, note : String) -> Ask {
+fn ask_fog_where(g : Game, team : Int32, mem : Memory, note : String) -> Ask {
   let seen = g.vision(team)
   let counts = Array::make(N_NODES, 0)
   let mut best_node = -1
@@ -774,7 +775,7 @@ fn ask_fog_where(g : Game, team : Int, mem : Memory, note : String) -> Ask {
 
 ///|
 /// `fog` — how many of them are outside our vision? Counting, not inference.
-fn ask_fog_count(g : Game, team : Int) -> Ask {
+fn ask_fog_count(g : Game, team : Int32) -> Ask {
   let seen = g.vision(team)
   let mut n = 0
   for e in g.champs {
@@ -804,7 +805,7 @@ fn ask_fog_count(g : Game, team : Int) -> Ask {
 ///|
 /// `item` — which item should this champion buy for the fight that is coming?
 /// Every item is bought on a copy and the fight played out.
-fn ask_item(g : Game, champ_id : Int, node : Int) -> Ask {
+fn ask_item(g : Game, champ_id : Int32, node : Int32) -> Ask {
   let c = g.champs[champ_id]
   let (inames, idescs) = item_options(c)
   let asked = "\{c.name} (\{c.kind}, level \{c.level}, hp \{c.hp}/\{c.max_hp}, armor \{c.armor()}, magic resist \{c.mr()}, deals \{if c.dmg_type == DMG_PHYSICAL { "physical" } else { "magic" }})"
@@ -835,7 +836,7 @@ fn ask_item(g : Game, champ_id : Int, node : Int) -> Ask {
 /// come to. A policy that reads `minions_ripe_here` gets this for free, which
 /// is the point: the question is whether it reads the state at all before
 /// deciding that poking is better.
-fn ask_cs_pay(g : Game, champ_id : Int) -> Ask {
+fn ask_cs_pay(g : Game, champ_id : Int32) -> Ask {
   let c = g.champs[champ_id]
   let ripe = g.ripe_here(c.node, c.team)
   let options = []
@@ -876,7 +877,7 @@ fn ask_cs_pay(g : Game, champ_id : Int) -> Ask {
 /// not six, and the naive answer is the one a policy reaches for. The truth
 /// is played out rather than derived, so it cannot be wrong in the same way
 /// the arithmetic in this comment could be.
-fn ask_cs_forfeit(g : Game, champ_id : Int, ticks : Int) -> Ask {
+fn ask_cs_forfeit(g : Game, champ_id : Int32, ticks : Int32) -> Ask {
   let c = g.champs[champ_id]
   let lost = {
     let h = g.copy()
@@ -926,7 +927,7 @@ fn ask_cs_forfeit(g : Game, champ_id : Int, ticks : Int) -> Ask {
 /// A one-tick horizon on purpose. Over ten ticks the answer would be about
 /// the fight that follows; over one it is exactly the trade the last-hit rule
 /// creates, which is the thing worth measuring separately from the fight.
-fn ask_cs_choice(g : Game, champ_id : Int) -> Ask {
+fn ask_cs_choice(g : Game, champ_id : Int32) -> Ask {
   let c = g.champs[champ_id]
   let legal = g.legal_actions(c)
   let names = []
@@ -997,7 +998,7 @@ fn cs_floor(g : Game, c : Champ, names : Array[String]) -> String {
 
 ///|
 /// `drake` — which element helps this team most in the fight on this pit?
-fn ask_drake_element(g : Game, team : Int, node : Int) -> Ask {
+fn ask_drake_element(g : Game, team : Int32, node : Int32) -> Ask {
   let descs = []
   for element in drake_kinds {
     descs.push(drake_reward(element))
@@ -1021,7 +1022,7 @@ fn ask_drake_element(g : Game, team : Int, node : Int) -> Ask {
 
 ///|
 /// `drake` — how many more drakes does this team need for the soul?
-fn ask_drake_soul(g : Game, team : Int) -> Ask {
+fn ask_drake_soul(g : Game, team : Int32) -> Ask {
   let need = g.drakes_to_soul(team)
   let options = []
   for n in 0..<=SOUL_STACKS {
@@ -1043,7 +1044,7 @@ fn ask_drake_soul(g : Game, team : Int) -> Ask {
 
 ///|
 /// `brush` — which node could be hiding the enemies we cannot account for?
-fn ask_brush_hidden(g : Game, team : Int) -> Ask {
+fn ask_brush_hidden(g : Game, team : Int32) -> Ask {
   let blind = g.blind_brush(team)
   let seen = g.vision(team)
   let options = []
@@ -1096,7 +1097,7 @@ fn ask_brush_hidden(g : Game, team : Int) -> Ask {
 
 ///|
 /// `brush` — where should this champion put its ward?
-fn ask_brush_ward(g : Game, team : Int, champ_id : Int) -> Ask {
+fn ask_brush_ward(g : Game, team : Int32, champ_id : Int32) -> Ask {
   let c = g.champs[champ_id]
   let options = []
   let descs = []
@@ -1124,7 +1125,7 @@ fn ask_brush_ward(g : Game, team : Int, champ_id : Int) -> Ask {
 
 ///|
 /// `brush` — does walking into that brush get this champion killed?
-fn ask_brush_step(g : Game, champ_id : Int, node : Int) -> Ask {
+fn ask_brush_step(g : Game, champ_id : Int32, node : Int32) -> Ask {
   let c = g.champs[champ_id]
   {
     key: "brush_step_\{c.role}",
@@ -1145,7 +1146,7 @@ fn ask_brush_step(g : Game, champ_id : Int, node : Int) -> Ask {
 
 ///|
 /// `jungle` — which camp is this jungler's next one?
-fn ask_jungle_camp(g : Game, team : Int, champ_id : Int) -> Ask {
+fn ask_jungle_camp(g : Game, team : Int32, champ_id : Int32) -> Ask {
   let c = g.champs[champ_id]
   let options = []
   let descs = []
@@ -1181,8 +1182,8 @@ fn ask_jungle_camp(g : Game, team : Int, champ_id : Int) -> Ask {
 /// the way `cs_floor` quotes the lane-economy branch of `smart_action`.
 fn camp_floor(
   g : Game,
-  team : Int,
-  from : Int,
+  team : Int32,
+  from : Int32,
   options : Array[String],
 ) -> String {
   let mut best = options[0]
@@ -1202,7 +1203,7 @@ fn camp_floor(
 
 ///|
 /// `jungle` — is crossing into their half survivable right now?
-fn ask_jungle_cross(g : Game, champ_id : Int, node : Int) -> Ask {
+fn ask_jungle_cross(g : Game, champ_id : Int32, node : Int32) -> Ask {
   let c = g.champs[champ_id]
   {
     key: "jungle_cross",
@@ -1224,7 +1225,7 @@ fn ask_jungle_cross(g : Game, champ_id : Int, node : Int) -> Ask {
 
 ///|
 /// `jungle` — when is that camp back?
-fn ask_jungle_timer(g : Game, node : Int) -> Ask {
+fn ask_jungle_timer(g : Game, node : Int32) -> Ask {
   let left = match g.camp_at(node) {
     Some(camp) => camp.down_for
     None => 0
@@ -1253,7 +1254,7 @@ fn ask_jungle_timer(g : Game, node : Int) -> Ask {
 
 ///|
 /// `vision` — where does the control ward go?
-fn ask_vision_sweep(g : Game, team : Int, champ_id : Int) -> Ask {
+fn ask_vision_sweep(g : Game, team : Int32, champ_id : Int32) -> Ask {
   let c = g.champs[champ_id]
   let options = []
   let descs = []
@@ -1289,7 +1290,7 @@ fn ask_vision_sweep(g : Game, team : Int, champ_id : Int) -> Ask {
 
 ///|
 /// `vision` — a control ward, or save the gold and use a charge?
-fn ask_vision_kind(g : Game, team : Int, node : Int) -> Ask {
+fn ask_vision_kind(g : Game, team : Int32, node : Int32) -> Ask {
   let watched = g.enemy_ward_near(team, node)
   {
     key: "vision_kind",
@@ -1313,7 +1314,7 @@ fn ask_vision_kind(g : Game, team : Int, node : Int) -> Ask {
 
 ///|
 /// `siege` — what is the plating on this tower worth to the team?
-fn ask_siege_plates(g : Game, node : Int) -> Ask {
+fn ask_siege_plates(g : Game, node : Int32) -> Ask {
   let plates = match g.structure_at(node) {
     Some(s) => s.plates
     None => 0
@@ -1349,7 +1350,7 @@ fn ask_siege_plates(g : Game, node : Int) -> Ask {
 
 ///|
 /// `siege` — their gate is down; can we reach the nexus before it closes?
-fn ask_siege_window(g : Game, team : Int, champ_id : Int) -> Ask {
+fn ask_siege_window(g : Game, team : Int32, champ_id : Int32) -> Ask {
   let c = g.champs[champ_id]
   let foe = enemy_of(team)
   let mut left = 0
@@ -1391,11 +1392,11 @@ fn ask_siege_window(g : Game, team : Int, champ_id : Int) -> Ask {
 /// with the same machinery and the same caveat as `macro`.
 fn ask_siege_trade(
   g : Game,
-  team : Int,
-  from : Int,
-  tower : Int,
-  pit : Int,
-  horizon : Int,
+  team : Int32,
+  from : Int32,
+  tower : Int32,
+  pit : Int32,
+  horizon : Int32,
 ) -> Ask {
   let options = ["take_the_plates", "take_the_drake", "split_three_and_two"]
   let split = plan_all(team, pit)
@@ -1445,8 +1446,8 @@ fn ask_macro(
   instructions : String,
   options : Array[String],
   descriptions : Array[String],
-  scores : Array[Int],
-  horizon : Int,
+  scores : Array[Int32],
+  horizon : Int32,
   floor : String,
 ) -> Ask {
   let parts = []
@@ -1470,7 +1471,7 @@ fn ask_macro(
 
 ///|
 /// The `goto` array a macro plan is: our five champions sent to `node`.
-fn plan_all(team : Int, node : Int) -> Array[Int] {
+fn plan_all(team : Int32, node : Int32) -> Array[Int32] {
   let goto = Array::make(10, -1)
   let base = if team == TEAM_A { 0 } else { 5 }
   for i in 0..<5 {
@@ -1483,8 +1484,8 @@ fn plan_all(team : Int, node : Int) -> Array[Int] {
 /// What the strong baseline's own plan would call this rally, for the floor.
 fn floor_plan_name(
   g : Game,
-  team : Int,
-  choices : Array[(Int, String)],
+  team : Int32,
+  choices : Array[(Int32, String)],
   fallback : String,
 ) -> String {
   let rally = g.team_plan(team).rally
@@ -1846,9 +1847,9 @@ fn sc_poke_standoff() -> Scenario {
     g.champs[id].node = 10 // b1_mid, their outer mid tower, adjacent to us
   }
   let (state, _) = observe(g, TEAM_A)
-  let poke : Map[Int, Action] = Map([])
-  let walk_in : Map[Int, Action] = Map([])
-  let back_off : Map[Int, Action] = Map([])
+  let poke : Map[Int32, Action] = Map([])
+  let walk_in : Map[Int32, Action] = Map([])
+  let back_off : Map[Int32, Action] = Map([])
   for c in g.champs_at(9, TEAM_A) {
     walk_in[c.id] = Move(10)
     back_off[c.id] = Move(8)
@@ -2133,7 +2134,7 @@ fn sc_split_pressure() -> Scenario {
 /// different measurements.
 fn sc_fight_case(
   case_ : FightCase,
-  index : Int,
+  index : Int32,
   wording : RetreatWording,
 ) -> Scenario {
   let g = case_.build()
@@ -2188,9 +2189,9 @@ pub fn fight_scenarios(wording : RetreatWording) -> Array[Scenario] {
 fn sc_laning(
   name : String,
   note : String,
-  ripe_mid : Int,
-  ripe_bot : Int,
-  their_mid_hp : Int,
+  ripe_mid : Int32,
+  ripe_bot : Int32,
+  their_mid_hp : Int32,
 ) -> Scenario {
   let g = stage(comp_by_name("meta"), comp_by_name("poke"), 4, 18)
   park_all(g)
@@ -2228,8 +2229,8 @@ fn sc_drake(
   note : String,
   comp_b : Array[String],
   rotation : Array[String],
-  ours : Int,
-  theirs : Int,
+  ours : Int32,
+  theirs : Int32,
 ) -> Scenario {
   let g = stage(comp_by_name("meta"), comp_b, 5, 44)
   g.with_drakes(rotation)
@@ -2263,9 +2264,9 @@ fn sc_drake(
 fn sc_brush(
   name : String,
   note : String,
-  hiding : Array[Int],
-  ward_from : Int,
-  lit : Int,
+  hiding : Array[Int32],
+  ward_from : Int32,
+  lit : Int32,
 ) -> Scenario {
   let g = stage(comp_by_name("meta"), comp_by_name("dive"), 5, 30)
   park_all(g)
@@ -2302,10 +2303,10 @@ fn sc_brush(
 fn sc_jungle(
   name : String,
   note : String,
-  stand : Int,
-  down : Array[(Int, Int)],
-  ask_timer_for : Int,
-  their_bodies : Array[Int],
+  stand : Int32,
+  down : Array[(Int32, Int32)],
+  ask_timer_for : Int32,
+  their_bodies : Array[Int32],
 ) -> Scenario {
   let g = stage(comp_by_name("meta"), comp_by_name("dive"), 4, 26)
   park_all(g)
@@ -2349,8 +2350,8 @@ fn sc_jungle(
 fn sc_vision(
   name : String,
   note : String,
-  pit : Int,
-  their_wards : Array[Int],
+  pit : Int32,
+  their_wards : Array[Int32],
 ) -> Scenario {
   let g = stage(comp_by_name("meta"), comp_by_name("poke"), 5, 40)
   park_all(g)
@@ -2382,10 +2383,10 @@ fn sc_vision(
 fn sc_siege(
   name : String,
   note : String,
-  tick : Int,
-  plates_left : Int,
-  gate_left : Int,
-  from : Int,
+  tick : Int32,
+  plates_left : Int32,
+  gate_left : Int32,
+  from : Int32,
 ) -> Scenario {
   let g = stage(comp_by_name("meta"), comp_by_name("bruisers"), 5, tick)
   park_all(g)
@@ -2438,11 +2439,11 @@ fn sc_siege(
 fn sc_siege_trade(
   name : String,
   note : String,
-  tick : Int,
-  plates_left : Int,
-  ours : Int,
-  theirs : Int,
-  their_nodes : Array[Int],
+  tick : Int32,
+  plates_left : Int32,
+  ours : Int32,
+  theirs : Int32,
+  their_nodes : Array[Int32],
 ) -> Scenario {
   let g = stage(comp_by_name("meta"), comp_by_name("dive"), 5, tick)
   g.with_drakes(["infernal", "mountain"])
@@ -2494,8 +2495,8 @@ fn sc_siege_trade(
 fn sc_brush_memory(
   name : String,
   note : String,
-  seen_at : Int,
-  hid_in : Int,
+  seen_at : Int32,
+  hid_in : Int32,
 ) -> Scenario {
   let g = stage(comp_by_name("meta"), comp_by_name("dive"), 5, 30)
   park_all(g)

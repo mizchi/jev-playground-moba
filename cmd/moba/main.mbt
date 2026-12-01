@@ -19,8 +19,8 @@ struct Opts {
   /// Archetype per lane for each side (top/jungle/bot); empty means classic×3.
   comp_a : Array[String]
   comp_b : Array[String]
-  games : Int
-  max_ticks : Int
+  games : Int32
+  max_ticks : Int32
   verbose : Bool
   /// Round-robin the named comps against each other, scripted, and print a
   /// win table. Ignores --a/--b/--games.
@@ -43,8 +43,8 @@ struct Opts {
   /// recovery fails. Needs an API key.
   boundary : Bool
   /// Per-team stat handicap in percent (100 = full). Scales attack and HP.
-  hcap_a : Int
-  hcap_b : Int
+  hcap_a : Int32
+  hcap_b : Int32
   /// If non-empty, write the last game's replay to this file as JSON lines.
   replay : String
 }
@@ -52,15 +52,15 @@ struct Opts {
 ///|
 /// Per-run counters, so the report can say what a game cost.
 struct Stats {
-  mut requests : Int
-  mut input_tokens : Int
-  mut decisions : Int
-  mut api_ms : Int
+  mut requests : Int32
+  mut input_tokens : Int32
+  mut decisions : Int32
+  mut api_ms : Int32
   /// Picks that named something outside the legal list. Should stay 0: the
   /// choices ARE the legal moves, so an illegal action is unrepresentable.
-  mut illegal : Int
+  mut illegal : Int32
   /// Ticks where the API failed and the scripted fallback was used.
-  mut fallback_ticks : Int
+  mut fallback_ticks : Int32
 }
 
 ///|
@@ -91,13 +91,13 @@ async fn jev_team_actions(
   client : @lib.Client,
   model : String,
   g : @game.Game,
-  team : Int,
+  team : Int32,
   mem : @game.Memory,
   stats : Stats,
   verbose : Bool,
-) -> Map[Int, @game.Action] {
-  let out : Map[Int, @game.Action] = Map([])
-  let legal_by_champ : Map[Int, Array[@game.Action]] = Map([])
+) -> Map[Int32, @game.Action] {
+  let out : Map[Int32, @game.Action] = Map([])
+  let legal_by_champ : Map[Int32, Array[@game.Action]] = Map([])
   let qs : Map[String, @lib.Question] = Map([])
   for c in g.champs {
     if c.team != team || !c.alive() {
@@ -195,10 +195,10 @@ async fn jev_team_actions(
 
 ///|
 struct GameResult {
-  winner : Int
-  ticks : Int
-  a_structure_hp : Int
-  b_structure_hp : Int
+  winner : Int32
+  ticks : Int32
+  a_structure_hp : Int32
+  b_structure_hp : Int32
   /// The game as JSON lines (meta, frames, result), for the replay player.
   replay : Array[String]
 }
@@ -208,7 +208,7 @@ async fn play_game(
   opts : Opts,
   client : @lib.Client,
   stats : Stats,
-  index : Int,
+  index : Int32,
 ) -> GameResult {
   let g = @game.Game::with_handicap(
     opts.comp_a,
@@ -237,7 +237,7 @@ async fn play_game(
   while g.winner == 0 && g.tick < opts.max_ticks {
     mem_a.observe(g, @game.TEAM_A)
     mem_b.observe(g, @game.TEAM_B)
-    let actions : Map[Int, @game.Action] = Map([])
+    let actions : Map[Int32, @game.Action] = Map([])
     for pair in [(@game.TEAM_A, opts.team_a), (@game.TEAM_B, opts.team_b)] {
       let (team, kind) = pair
       let mem = if team == @game.TEAM_A { mem_a } else { mem_b }
@@ -306,11 +306,11 @@ async fn play_game(
 fn play_scripted(
   comp_a : Array[String],
   comp_b : Array[String],
-  max_ticks : Int,
-) -> Int {
+  max_ticks : Int32,
+) -> Int32 {
   let g = @game.Game::with_comps(comp_a, comp_b)
   while g.winner == 0 && g.tick < max_ticks {
-    let actions : Map[Int, @game.Action] = Map([])
+    let actions : Map[Int32, @game.Action] = Map([])
     for c in g.champs {
       if c.alive() {
         actions[c.id] = @game.scripted_action(g, c)
@@ -340,8 +340,8 @@ fn play_scripted(
 fn arena_fight(
   comp_a : Array[String],
   comp_b : Array[String],
-  max_ticks : Int,
-) -> Int {
+  max_ticks : Int32,
+) -> Int32 {
   let g = @game.Game::with_comps(comp_a, comp_b)
   let arena = 9 // m_jg: central, no tower, no base heal
   g.place_all(arena)
@@ -361,7 +361,7 @@ fn arena_fight(
       result = @game.TEAM_B
       break
     }
-    let actions : Map[Int, @game.Action] = Map([])
+    let actions : Map[Int32, @game.Action] = Map([])
     for c in g.champs {
       if !c.alive() || c.node != arena {
         continue
@@ -392,7 +392,7 @@ fn arena_fight(
 /// The arena round-robin: every comp vs every other in a pure teamfight, both
 /// sides. This is the clean answer to "does correct synergy win a fight?" —
 /// composition is the only variable, the policy is identical.
-fn run_arena(max_ticks : Int) -> Unit {
+fn run_arena(max_ticks : Int32) -> Unit {
   let comps = @game.tournament_comps
   let n = comps.length()
   @report.header(
@@ -447,7 +447,7 @@ fn run_arena(max_ticks : Int) -> Unit {
 /// (so side has no say), and print a win table. The question this answers:
 /// does the "correct synergy" (a durable frontline and both damage types)
 /// actually win, with the policy identical on both sides?
-fn run_tournament(max_ticks : Int) -> Unit {
+fn run_tournament(max_ticks : Int32) -> Unit {
   let comps = @game.tournament_comps
   let n = comps.length()
   @report.header(
@@ -512,9 +512,9 @@ async fn boundary_cell(
   stats : Stats,
   comp : Array[String],
   baseline : String,
-  pct : Int,
-  n : Int,
-) -> (Int, Int, Int) {
+  pct : Int32,
+  n : Int32,
+) -> (Int32, Int32, Int32) {
   let mut wins = 0
   let mut losses = 0
   let mut draws = 0
@@ -611,8 +611,8 @@ fn cell_opts(
   comp_a : Array[String],
   team_b : String,
   comp_b : Array[String],
-  hcap_a : Int,
-  hcap_b : Int,
+  hcap_a : Int32,
+  hcap_b : Int32,
   replay : String,
 ) -> Opts {
   {
@@ -653,9 +653,9 @@ async fn comeback_cell(
   good : Array[String],
   bad_policy : String,
   good_policy : String,
-  n : Int,
+  n : Int32,
   record : String,
-) -> (Int, Int, Int) {
+) -> (Int32, Int32, Int32) {
   let mut wins = 0
   let mut losses = 0
   let mut draws = 0
@@ -736,7 +736,7 @@ async fn run_comeback(opts : Opts, client : @lib.Client) -> Unit {
   let (c_w, c_l, c_d) = comeback_cell(
     opts, client, stats, bad, good, "jev", "jev", n, "",
   )
-  fn verdict(w : Int, l : Int) -> String {
+  fn verdict(w : Int32, l : Int32) -> String {
     if w > l {
       "BAD recovers"
     } else if l > w {
@@ -791,7 +791,7 @@ async fn run_comeback(opts : Opts, client : @lib.Client) -> Unit {
 async fn run_draft(
   client : @lib.Client,
   model : String,
-  max_ticks : Int,
+  max_ticks : Int32,
 ) -> Unit {
   let comps = @game.tournament_comps
   let n = comps.length()
@@ -937,7 +937,7 @@ async fn run_draft(
 
 ///|
 /// Left-justify `s` to at least `width` with spaces, for column alignment.
-fn pad(s : String, width : Int) -> String {
+fn pad(s : String, width : Int32) -> String {
   let mut out = s
   while out.length() < width {
     out = out + " "
@@ -1114,7 +1114,7 @@ async fn main {
         @stdio.stderr.write(
           "moba: team policy must be jev, scripted, or smart\n",
         )
-        @sys.exit(1)
+        @env.exit(1)
         return
       }
     }
@@ -1131,7 +1131,7 @@ async fn main {
     @stdio.stderr.write(
       "moba: no API key; set TYPESAFEAI_API_KEY or pass --api-key\n",
     )
-    @sys.exit(1)
+    @env.exit(1)
     return
   }
   run(opts) catch {
@@ -1139,15 +1139,15 @@ async fn main {
       @stdio.stderr.write(
         "moba: HTTP \{code} \{reason}: \{@report.clip(body, 300)}\n",
       )
-      @sys.exit(1)
+      @env.exit(1)
     }
     @lib.ApiError::InvalidResponse(msg) | @lib.ApiError::InvalidRequest(msg) => {
       @stdio.stderr.write("moba: \{msg}\n")
-      @sys.exit(1)
+      @env.exit(1)
     }
     _ => {
       @stdio.stderr.write("moba: unexpected error\n")
-      @sys.exit(1)
+      @env.exit(1)
     }
   }
 }
@@ -1292,7 +1292,7 @@ fn split_comp(v : String?) -> Array[String] {
 }
 
 ///|
-fn parse_int(v : String?, fallback : Int) -> Int {
+fn parse_int(v : String?, fallback : Int32) -> Int32 {
   match v {
     Some(s) => @string.from_str(s) catch { _ => fallback }
     None => fallback

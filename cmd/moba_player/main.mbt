@@ -11,7 +11,7 @@
 ///   moon run --target native cmd/moba_player -- --team A --port 8971
 struct Opts {
   team : String
-  port : Int
+  port : Int32
   model : String
   api_key : String
   base_url : String
@@ -24,25 +24,43 @@ async fn main {
     "moba_player",
     about="One MOBA team, driven by Jev in its own process. Talks only to the referee.",
     flags=[
-      @argparse.FlagArg("verbose", long="verbose", about="Print every decision."),
+      @argparse.FlagArg(
+        "verbose",
+        long="verbose",
+        about="Print every decision.",
+      ),
     ],
     options=[
-      @argparse.OptionArg("team", long="team", default_values=["A"], about="Which side: A or B."),
-      @argparse.OptionArg("port", long="port", default_values=["8971"], about="Referee TCP port."),
+      @argparse.OptionArg(
+        "team",
+        long="team",
+        default_values=["A"],
+        about="Which side: A or B.",
+      ),
+      @argparse.OptionArg(
+        "port",
+        long="port",
+        default_values=["8971"],
+        about="Referee TCP port.",
+      ),
       @argparse.OptionArg(
         "model",
         long="model",
         default_values=["jev-latest"],
         about="Jev model or alias.",
       ),
-      @argparse.OptionArg("api-key", long="api-key", about="API key (defaults to TYPESAFEAI_API_KEY)."),
+      @argparse.OptionArg(
+        "api-key",
+        long="api-key",
+        about="API key (defaults to TYPESAFEAI_API_KEY).",
+      ),
       @argparse.OptionArg("base-url", long="base-url", about="API base URL."),
     ],
   )
   let matches = @argparse.parse(cmd) catch {
     msg => {
       @stdio.stderr.write("moba_player: usage: \{msg}\n")
-      @sys.exit(1)
+      @env.exit(1)
       return
     }
   }
@@ -55,8 +73,10 @@ async fn main {
       }
   }
   if api_key.is_empty() {
-    @stdio.stderr.write("moba_player: no API key; set TYPESAFEAI_API_KEY or pass --api-key\n")
-    @sys.exit(1)
+    @stdio.stderr.write(
+      "moba_player: no API key; set TYPESAFEAI_API_KEY or pass --api-key\n",
+    )
+    @env.exit(1)
     return
   }
   let opts : Opts = {
@@ -73,22 +93,22 @@ async fn main {
   play(opts) catch {
     err => {
       @stdio.stderr.write("moba_player[\{opts.team}]: \{err}\n")
-      @sys.exit(1)
+      @env.exit(1)
     }
   }
 }
 
 ///|
 struct Stats {
-  mut requests : Int
-  mut input_tokens : Int
-  mut decisions : Int
-  mut api_ms : Int
-  mut fallback_ticks : Int
+  mut requests : Int32
+  mut input_tokens : Int32
+  mut decisions : Int32
+  mut api_ms : Int32
+  mut fallback_ticks : Int32
 }
 
 ///|
-async fn play(opts : Opts) -> Unit raise {
+async fn play(opts : Opts) -> Unit {
   let client = if opts.base_url == "https://api.typesafe.ai" {
     @lib.Client::new(opts.api_key)
   } else {
@@ -96,8 +116,12 @@ async fn play(opts : Opts) -> Unit raise {
   }
   let conn = @socket.Tcp::connect(@socket.Addr::parse("127.0.0.1:\{opts.port}"))
   // Handshake: announce which side we play.
-  conn.write(Json({ "type": Json("hello"), "team": Json(opts.team) }).stringify() + "\n")
-  @stdio.stdout.write("player \{opts.team}: connected to referee on \{opts.port}\n")
+  conn.write(
+    Json({ "type": Json("hello"), "team": Json(opts.team) }).stringify() + "\n",
+  )
+  @stdio.stdout.write(
+    "player \{opts.team}: connected to referee on \{opts.port}\n",
+  )
   let stats : Stats = {
     requests: 0,
     input_tokens: 0,
@@ -120,24 +144,26 @@ async fn play(opts : Opts) -> Unit raise {
         let reply = handle_turn(client, opts, msg, stats)
         conn.write(reply + "\n")
       }
-      "over" => {
+      "over" =>
         if opts.verbose {
-          @stdio.stdout.write("player \{opts.team}: game over — \{describe_over(msg)}\n")
+          @stdio.stdout.write(
+            "player \{opts.team}: game over — \{describe_over(msg)}\n",
+          )
         }
-      }
       "bye" => break
-      other => @stdio.stderr.write("player \{opts.team}: unknown message '\{other}'\n")
+      other =>
+        @stdio.stderr.write("player \{opts.team}: unknown message '\{other}'\n")
     }
   }
-  let per = if stats.requests > 0 {
-    stats.api_ms / stats.requests
-  } else {
-    0
-  }
+  let per = if stats.requests > 0 { stats.api_ms / stats.requests } else { 0 }
   @stdio.stdout.write(
     "player \{opts.team}: done — \{stats.requests} requests, \{stats.decisions} decisions, " +
     "\{stats.input_tokens} input tokens, \{per} ms/request" +
-    (if stats.fallback_ticks > 0 { ", \{stats.fallback_ticks} fallback ticks" } else { "" }) +
+    (if stats.fallback_ticks > 0 {
+      ", \{stats.fallback_ticks} fallback ticks"
+    } else {
+      ""
+    }) +
     "\n",
   )
 }
@@ -161,7 +187,7 @@ async fn handle_turn(
   }
   let qs : Map[String, @lib.Question] = Map([])
   // champion id -> its legal action strings, to validate the answer.
-  let legal : Map[Int, Array[String]] = Map([])
+  let legal : Map[Int32, Array[String]] = Map([])
   for cj in champions {
     let id = json_int(field(cj, "id"))
     let name = json_str(field(cj, "name"))
@@ -195,7 +221,9 @@ async fn handle_turn(
     return reply_line(tick, actions_out)
   }
   qs["danger"] = @lib.Question::score(
-    ["Safe, keep pushing", "Trade carefully", "Back off and regroup", "Our base is about to fall"],
+    [
+      "Safe, keep pushing", "Trade carefully", "Back off and regroup", "Our base is about to fall",
+    ],
     instructions="How much danger is our team in right now?",
   )
   let nodes = []
@@ -211,7 +239,7 @@ async fn handle_turn(
   )
   let state = field(msg, "observation").unwrap_or(Json::null())
   let t0 = @env.now()
-  let resp = client.system_one({ state, model: opts.model, questions: qs }) catch {
+  let resp = client.system_one({ state, model: opts.model, questions: qs, }) catch {
     _ => {
       // A player that cannot reach Jev holds everything this tick, and says so.
       stats.fallback_ticks += 1
@@ -228,7 +256,9 @@ async fn handle_turn(
       actions_out["\{id}"] = Json(choice)
       stats.decisions += 1
       if opts.verbose {
-        @stdio.stdout.write("  \{opts.team} champ \{id}: \{choice} (\{@report.d2(conf)})\n")
+        @stdio.stdout.write(
+          "  \{opts.team} champ \{id}: \{choice} (\{@report.d2(conf)})\n",
+        )
       }
     }
   }
@@ -245,12 +275,8 @@ async fn handle_turn(
 // ----------------------------------------------------------------- plumbing
 
 ///|
-fn reply_line(tick : Int, actions : Map[String, Json]) -> String {
-  Json({
-    "type": Json("actions"),
-    "tick": Json(tick),
-    "actions": Json(actions),
-  }).stringify()
+fn reply_line(tick : Int32, actions : Map[String, Json]) -> String {
+  Json({ "type": Json("actions"), "tick": Json(tick), "actions": Json(actions) }).stringify()
 }
 
 ///|
@@ -277,7 +303,7 @@ fn field(j : Json, key : String) -> Json? {
 }
 
 ///|
-fn json_int(j : Json?) -> Int {
+fn json_int(j : Json?) -> Int32 {
   match j {
     Some(Json::Number(n, ..)) => n.to_int()
     _ => 0

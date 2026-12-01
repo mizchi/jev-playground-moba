@@ -43,31 +43,31 @@ struct ChampInfo {
   kind : String
   deals : String
   frontline : Bool
-  max_hp : Int
+  max_hp : Int32
 }
 
 ///|
 struct ChampState {
-  hp : Int
+  hp : Int32
   at : String
-  gold : Int
+  gold : Int32
   alive : Bool
-  respawn : Int
-  kills : Int
-  deaths : Int
+  respawn : Int32
+  kills : Int32
+  deaths : Int32
 }
 
 ///|
 struct StructState {
   at : String
   kind : String
-  hp : Int
+  hp : Int32
 }
 
 ///|
 struct Frame {
-  tick : Int
-  champs : Map[Int, ChampState]
+  tick : Int32
+  champs : Map[Int32, ChampState]
   structs : Array[StructState]
   event : String
 }
@@ -78,8 +78,8 @@ struct Meta {
   b_policy : String
   comp_a : Array[String]
   comp_b : Array[String]
-  champs : Map[Int, ChampInfo]
-  order : Array[Int]
+  champs : Map[Int32, ChampInfo]
+  order : Array[Int32]
 }
 
 // ------------------------------------------------------------------- parsing
@@ -93,7 +93,7 @@ fn field(j : Json, k : String) -> Json? {
 }
 
 ///|
-fn as_int(j : Json?) -> Int {
+fn as_int(j : Json?) -> Int32 {
   match j {
     Some(Json::Number(n, ..)) => n.to_int()
     _ => 0
@@ -138,7 +138,7 @@ fn as_strs(j : Json?) -> Array[String] {
 
 ///|
 fn parse_meta(j : Json) -> Meta {
-  let champs : Map[Int, ChampInfo] = Map([])
+  let champs : Map[Int32, ChampInfo] = Map([])
   let order = []
   for cj in as_arr(field(j, "champions")) {
     let id = as_int(field(cj, "id"))
@@ -164,7 +164,7 @@ fn parse_meta(j : Json) -> Meta {
 
 ///|
 fn parse_frame(j : Json) -> Frame {
-  let champs : Map[Int, ChampState] = Map([])
+  let champs : Map[Int32, ChampState] = Map([])
   for cj in as_arr(field(j, "champs")) {
     let id = as_int(field(cj, "id"))
     champs[id] = {
@@ -209,7 +209,7 @@ fn tag_of(info : ChampInfo) -> String {
 
 ///|
 /// Left-justify to width with spaces.
-fn pad(s : String, width : Int) -> String {
+fn pad(s : String, width : Int32) -> String {
   let mut out = s
   while out.length() < width {
     out = out + " "
@@ -219,7 +219,7 @@ fn pad(s : String, width : Int) -> String {
 
 ///|
 /// A 10-cell coloured HP bar.
-fn hp_bar(hp : Int, max : Int) -> String {
+fn hp_bar(hp : Int32, max : Int32) -> String {
   let frac = if max <= 0 { 0.0 } else { hp.to_double() / max.to_double() }
   let mut filled = (frac * 10.0).to_int()
   if filled < 0 {
@@ -262,7 +262,7 @@ fn render_board(m : Meta, f : Frame) -> String {
     (2, 3, "b_bot"),
   ]
   let w = 15
-  fn name_at(r : Int, c : Int) -> String {
+  fn name_at(r : Int32, c : Int32) -> String {
     for cell in cells {
       let (rr, cc, nm) = cell
       if rr == r && cc == c {
@@ -343,7 +343,7 @@ fn render_table(m : Meta, f : Frame) -> String {
 }
 
 ///|
-fn render_screen(m : Meta, f : Frame, idx : Int, total : Int) -> String {
+fn render_screen(m : Meta, f : Frame, idx : Int32, total : Int32) -> String {
   let out = StringBuilder()
   out.write_string(
     "  \{c_cyan}A\{c_reset} \{m.a_policy} [\{m.comp_a.join("/")}]   vs   \{c_magenta}B\{c_reset} \{m.b_policy} [\{m.comp_b.join("/")}]\n",
@@ -379,8 +379,8 @@ fn split_lines(s : String) -> Array[String] {
 struct Opts {
   file : String
   auto : Bool
-  ms : Int
-  from : Int
+  ms : Int32
+  from : Int32
   no_clear : Bool
 }
 
@@ -475,7 +475,7 @@ async fn main {
   let matches = @argparse.parse(cmd) catch {
     msg => {
       @stdio.stderr.write("moba_replay: usage: \{msg}\n")
-      @sys.exit(1)
+      @env.exit(1)
       return
     }
   }
@@ -483,7 +483,7 @@ async fn main {
     Some(f) if !f.is_empty() => f
     _ => {
       @stdio.stderr.write("moba_replay: --file is required\n")
-      @sys.exit(1)
+      @env.exit(1)
       return
     }
   }
@@ -497,7 +497,7 @@ async fn main {
   play(opts) catch {
     err => {
       @stdio.stderr.write("moba_replay: \{err}\n")
-      @sys.exit(1)
+      @env.exit(1)
     }
   }
 }
@@ -511,7 +511,7 @@ fn opt(matches : @argparse.Matches, key : String) -> String? {
 }
 
 ///|
-fn int_opt(matches : @argparse.Matches, key : String, dflt : Int) -> Int {
+fn int_opt(matches : @argparse.Matches, key : String, dflt : Int32) -> Int32 {
   match matches.values.get(key) {
     Some(arr) if arr.length() > 0 =>
       @string.from_str(arr[0]) catch {

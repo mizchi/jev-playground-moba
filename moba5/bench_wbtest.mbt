@@ -72,7 +72,7 @@ test "every benchmark ask is answerable" {
       } else if ask.form == "score" {
         // A rubric with the truth naming one of its levels.
         assert_true(ask.options.length() >= 2)
-        let level : Int = @string.from_str(ask.truth) catch { _ => -1 }
+        let level : Int32 = @string.parse_int(ask.truth) catch { _ => -1 }
         assert_true(level >= 0)
         assert_true(level < ask.options.length())
       } else {
@@ -236,7 +236,7 @@ test "no class can be swept by one constant answer" {
     }
     assert_true(truths.length() > 0)
     let seen : Array[String] = []
-    let counts : Array[Int] = []
+    let counts : Array[Int32] = []
     for t in truths {
       let mut at = -1
       for i in 0..<seen.length() {

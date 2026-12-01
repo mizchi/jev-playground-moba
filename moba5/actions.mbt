@@ -10,20 +10,21 @@
 
 ///|
 /// What a champion can be told to do in a tick.
+#derive(Eq)
 pub(all) enum Action {
   /// Walk to an adjacent node.
-  Move(Int)
+  Move(Int32)
   /// Blink two nodes at once. Only for a champion with the ability, off
   /// cooldown; this is both the escape and the surprise engage.
-  Blink(Int)
+  Blink(Int32)
   /// Hit an enemy champion standing here, by champion id.
-  AttackChamp(Int)
+  AttackChamp(Int32)
   /// Ranged only: hit an enemy in a NEIGHBOURING node for half damage and take
   /// nothing back.
-  Poke(Int)
+  Poke(Int32)
   /// Use this champion's signature ability. The second field is the target
   /// champion id, or -1 when the ability picks its own target.
-  Cast(Ability, Int)
+  Cast(Ability, Int32)
   /// Hit the enemy tower or nexus standing here.
   AttackStructure
   /// Hit the epic monster in this river node.
@@ -31,18 +32,18 @@ pub(all) enum Action {
   /// Take gold and experience from the minions or camp here.
   Farm
   /// Place a ward on a node, buying vision of it and its neighbours.
-  PlaceWard(Int)
+  PlaceWard(Int32)
   /// Place a CONTROL ward: costs gold rather than a charge, lasts three times
   /// as long, and destroys the enemy's wards in range. The only way to take
   /// vision away rather than only add it.
-  PlaceControl(Int)
+  PlaceControl(Int32)
   /// Buy an item. Only at base, only with the gold for it.
   Buy(String)
   /// Teleport home and start healing. Costs the tick.
   Recall
   /// Do nothing.
   Hold
-} derive(Eq)
+}
 
 ///|
 /// The stable key a policy names and echoes back. It is deliberately
@@ -104,9 +105,9 @@ pub let action_kinds : Array[String] = [
 /// Which nodes are worth a ward from here: this node and its neighbours, kept
 /// to the jungle and the river. Warding the tower you are standing on buys
 /// nothing, and leaving that in the list would only pad the choice set.
-pub fn ward_spots(from : Int) -> Array[Int] {
-  let out : Array[Int] = []
-  fn consider(n : Int) {
+pub fn ward_spots(from : Int32) -> Array[Int32] {
+  let out : Array[Int32] = []
+  fn consider(n : Int32) {
     let lane = node_lane[n]
     if (lane == "jungle" || lane == "river") && !out.contains(n) {
       out.push(n)
@@ -220,7 +221,7 @@ pub fn Game::legal_actions(self : Game, c : Champ) -> Array[Action] {
 pub fn Game::describe_action(self : Game, c : Champ, a : Action) -> String {
   let foe = enemy_of(c.team)
   let enemy_base = base_of(foe)
-  fn node_note(n : Int) -> String {
+  fn node_note(n : Int32) -> String {
     let seen = self.vision(c.team)
     let there = self.champs_at(n, foe)
     let tower = match self.structure_at(n) {

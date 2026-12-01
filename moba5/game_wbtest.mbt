@@ -5,7 +5,7 @@
 
 ///|
 /// Put two champions alone on a node, so a test is about the two of them.
-fn duel(a_comp : Array[String], b_comp : Array[String], node : Int) -> Game {
+fn duel(a_comp : Array[String], b_comp : Array[String], node : Int32) -> Game {
   let g = Game::with_comps(a_comp, b_comp)
   for c in g.champs {
     c.node = if c.team == TEAM_A { A_BASE } else { B_BASE }
@@ -451,7 +451,7 @@ test "every legal action round-trips through its key" {
   for c in g.champs {
     let legal = g.legal_actions(c)
     let keyed = g.legal_action_map(c)
-    assert_eq(keyed.size(), legal.length())
+    assert_eq(keyed.length(), legal.length())
     for a in legal {
       match keyed.get(a.to_string()) {
         Some(b) => assert_true(a == b)
